@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="{{ site.default_locale|default:'fr' }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ meta_title }}</title>
+    <meta name="description" content="{{ meta_description }}">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <meta name="robots" content="{{ robots }}">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="{{ og_title }}">
+    <meta property="og:description" content="{{ og_description }}">
+    <meta property="og:url" content="{{ canonical_url }}">
+    {% if og_image %}<meta property="og:image" content="{{ og_image }}">{% endif %}
+    {% if favicon_url %}<link rel="icon" href="{{ favicon_url }}">{% endif %}
+    <style>
+      :root { --ink:#2b2a26; --muted:#77756f; --line:#e5e4df; --paper:#fff; --soft:#f7f7f4; }
+      * { box-sizing: border-box; }
+      body { margin:0; color:var(--ink); background:var(--paper); font-family:Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height:1.6; }
+      a { color:inherit; }
+      .cms-preview-bar { position:sticky; top:0; z-index:50; padding:10px 16px; background:#111; color:#fff; text-align:center; font-size:12px; font-weight:700; letter-spacing:.04em; }
+      .cms-header, .cms-footer { max-width:1120px; margin:0 auto; padding:22px 24px; }
+      .cms-header { display:flex; align-items:center; justify-content:space-between; gap:24px; border-bottom:1px solid var(--line); }
+      .cms-brand { display:flex; align-items:center; gap:12px; text-decoration:none; font-weight:800; letter-spacing:-.02em; }
+      .cms-brand img { width:42px; height:42px; border-radius:12px; object-fit:cover; }
+      .cms-menu { display:flex; flex-wrap:wrap; align-items:center; gap:8px 20px; margin:0; padding:0; list-style:none; }
+      .cms-menu ul { display:flex; flex-wrap:wrap; gap:8px 16px; margin:0; padding:0 0 0 12px; list-style:none; }
+      .cms-menu a { text-decoration:none; font-size:13px; font-weight:600; color:var(--muted); }
+      .cms-menu a:hover { color:var(--ink); }
+      .cms-main { max-width:1120px; margin:0 auto; padding:48px 24px 72px; min-height:52vh; }
+      .cms-empty { border:1px dashed var(--line); border-radius:16px; padding:32px; background:var(--soft); }
+      .cms-footer { border-top:1px solid var(--line); color:var(--muted); font-size:12px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:20px; }
+      .cms-footer .cms-menu a { font-size:12px; }
+      @media (max-width:720px) { .cms-header { align-items:flex-start; flex-direction:column; } .cms-menu ul { padding-left:0; } }
+    </style>
+    {% if page_css %}<style>{{ page_css|safe }}</style>{% endif %}
+    {% if structured_json %}<script type="application/ld+json">{{ structured_json|safe }}</script>{% endif %}
+  </head>
+  <body>
+    {% if preview %}
+      <div class="cms-preview-bar">PRÉVISUALISATION — page non publiée</div>
+    {% endif %}
+    <header class="cms-header">
+      <a class="cms-brand" href="/">
+        {% if logo_url %}<img src="{{ logo_url }}" alt="{{ site.name }}">{% endif %}
+        <span>{{ site.name }}</span>
+      </a>
+      {% if header_menu %}
+        <nav aria-label="Navigation principale">
+          {% include "cms/_menu_items.html" with items=header_menu %}
+        </nav>
+      {% endif %}
+    </header>
+
+    <main class="cms-main">
+      {% if page_html %}
+        {{ page_html|safe }}
+      {% else %}
+        <div class="cms-empty">
+          <p class="cms-eyebrow" style="font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)">TARIKU</p>
+          <h1 style="font-size:clamp(2rem,5vw,4rem);line-height:1.05;letter-spacing:-.045em;margin:.4rem 0 1rem">{{ page.title }}</h1>
+          {% if meta_description %}<p style="max-width:680px;font-size:17px;color:var(--muted)">{{ meta_description }}</p>{% endif %}
+          <p style="margin-top:2rem;color:var(--muted);font-size:13px">Cette page est publiée. Le contenu visuel sera ajouté depuis le Page Builder.</p>
+        </div>
+      {% endif %}
+    </main>
+
+    <footer class="cms-footer">
+      <p>© {{ current_year }} {{ site.name }}</p>
+      {% if footer_menu %}
+        <nav aria-label="Navigation secondaire">
+          {% include "cms/_menu_items.html" with items=footer_menu %}
+        </nav>
+      {% endif %}
+    </footer>
+  </body>
+</html>

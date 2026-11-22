@@ -1,0 +1,12 @@
+{% if items %}
+  <ul class="cms-menu">
+    {% for item in items %}
+      <li>
+        <a href="{{ item.url }}"{% if item.target == "_blank" %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ item.label }}</a>
+        {% if item.children %}
+          {% include "cms/_menu_items.html" with items=item.children %}
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}

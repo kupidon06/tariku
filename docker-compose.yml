@@ -1,0 +1,151 @@
+# TARIKU — architecture conteneurisée alignée sur Djengoo Market :
+# nginx (frontend + reverse proxy) → API Django/Gunicorn → PostgreSQL + Redis,
+# et service vision FastAPI/ONNX séparé.
+
+name: tariku
+
+services:
+  tariku-db:
+    image: postgres:16-alpine
+    container_name: tariku-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tariku}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tariku}
+      POSTGRES_DB: ${POSTGRES_DB:-tariku}
+    volumes:
+      - tariku_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tariku} -d ${POSTGRES_DB:-tariku}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - tariku-network
+    restart: unless-stopped
+
+  tariku-redis:
+    image: redis:7-alpine
+    container_name: tariku-redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks:
+      - tariku-network
+    restart: unless-stopped
+
+  tariku-vision:
+    build:
+      context: ./services/vision
+      dockerfile: Dockerfile
+    container_name: tariku-vision
+    environment:
+      MODEL_PATH: /models/clip-vit-b32.onnx
+      MODEL_VERSION: ${TARIKU_VISION_MODEL_VERSION:-clip-vit-b32-v1}
+      MAX_IMAGE_BYTES: ${TARIKU_VISUAL_MAX_BYTES:-20971520}
+    volumes:
+      - ./services/vision/models:/models:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/health').read()"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      - tariku-network
+    restart: unless-stopped
+
+  tariku-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tariku-api
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-tariku-docker-development-secret-key-change-me-2026}
+      DJANGO_DEBUG: "0"
+      DJANGO_ALLOWED_HOSTS: "${DJANGO_ALLOWED_HOSTS:-*}"
+      DATABASE_URL: postgres://${POSTGRES_USER:-tariku}:${POSTGRES_PASSWORD:-tariku}@tariku-db:5432/${POSTGRES_DB:-tariku}
+      TARIKU_PUBLIC_URL: ${TARIKU_PUBLIC_URL:-http://localhost:8080}
+      TARIKU_PUBLIC_BASE_DOMAIN: ${TARIKU_PUBLIC_BASE_DOMAIN:-localhost}
+      TARIKU_PUBLIC_SCHEME: ${TARIKU_PUBLIC_SCHEME:-http}
+      TARIKU_PUBLIC_PORT: ${TARIKU_PUBLIC_PORT:-}
+      TARIKU_INVITATION_TTL_DAYS: ${TARIKU_INVITATION_TTL_DAYS:-7}
+      TARIKU_INVITATION_DEBUG_RETURN_TOKEN: ${TARIKU_INVITATION_DEBUG_RETURN_TOKEN:-0}
+      EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-TARIKU <no-reply@tariku.local>}
+      TARIKU_VISION_URL: http://tariku-vision:8010
+      TARIKU_VISION_MODEL_VERSION: ${TARIKU_VISION_MODEL_VERSION:-clip-vit-b32-v1}
+      TARIKU_VISION_TIMEOUT: ${TARIKU_VISION_TIMEOUT:-30}
+      TARIKU_VISUAL_MIN_SCORE: ${TARIKU_VISUAL_MIN_SCORE:-0.80}
+      TARIKU_VISUAL_AMBIGUITY_MARGIN: ${TARIKU_VISUAL_AMBIGUITY_MARGIN:-0.02}
+      TARIKU_VISUAL_MAX_BYTES: ${TARIKU_VISUAL_MAX_BYTES:-20971520}
+      TARIKU_VISUAL_DEBUG_DIR: ""
+      REDIS_URL: redis://tariku-redis:6379/1
+      TARIKU_CMS_CACHE_SECONDS: ${TARIKU_CMS_CACHE_SECONDS:-300}
+      TARIKU_SEED_DEMO: ${TARIKU_SEED_DEMO:-1}
+      TARIKU_INDEX_ON_START: ${TARIKU_INDEX_ON_START:-0}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+    volumes:
+      - tariku_media:/app/media
+      - tariku_static:/app/staticfiles
+    depends_on:
+      tariku-db:
+        condition: service_healthy
+      tariku-redis:
+        condition: service_healthy
+      tariku-vision:
+        condition: service_started
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/tariku/health/').read()"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - tariku-network
+    restart: unless-stopped
+
+  tariku-web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+    container_name: tariku-web
+    environment:
+      TARIKU_PUBLIC_BASE_DOMAIN: ${TARIKU_PUBLIC_BASE_DOMAIN:-localhost}
+      NGINX_ENVSUBST_FILTER: TARIKU_PUBLIC_BASE_DOMAIN
+    ports:
+      - "${TARIKU_WEB_PORT:-8080}:80"
+    volumes:
+      - tariku_media:/app/media:ro
+      - tariku_static:/app/staticfiles:ro
+    depends_on:
+      tariku-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    networks:
+      - tariku-network
+    restart: unless-stopped
+
+volumes:
+  tariku_pgdata:
+    name: tariku_pgdata
+  tariku_media:
+    name: tariku_media
+  tariku_static:
+    name: tariku_static
+
+networks:
+  tariku-network:
+    name: tariku-network
+    driver: bridge

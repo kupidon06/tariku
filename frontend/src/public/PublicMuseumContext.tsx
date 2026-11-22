@@ -1,0 +1,99 @@
+import { createContext, useContext, useMemo } from "react";
+import type { ReactNode } from "react";
+import { Outlet, useLocation } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { Notice, Spinner } from "@/components/ui";
+import { api } from "@/lib/api";
+
+interface PublicMuseumValue {
+  slug: string;
+  basePath: string;
+}
+
+const PublicMuseumContext = createContext<PublicMuseumValue>({
+  slug: "",
+  basePath: "",
+});
+
+function isMuseumSubdomainHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  if (!host || host === "localhost" || host === "127.0.0.1") return false;
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return false;
+  return host.includes(".");
+}
+
+export function PublicMuseumProvider({ children }: { children: ReactNode }) {
+  const location = useLocation();
+  const routeMatch = location.pathname.match(/^\/m\/([^/]+)/);
+  const routeSlug = routeMatch ? decodeURIComponent(routeMatch[1]) : "";
+  const isSubdomain = !routeSlug && isMuseumSubdomainHost(window.location.hostname);
+
+  const { data, isLoading, isError, error } = useQuery({
+    queryKey: ["cms-public-context", window.location.host],
+    queryFn: () => api.cms.publicContext(),
+    enabled: isSubdomain,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const slug = routeSlug || data?.slug || "";
+  const basePath = routeSlug ? `/m/${routeSlug}` : "";
+
+  if (isSubdomain && isLoading) {
+    return <Spinner label="Identification du musée…" />;
+  }
+  if (isSubdomain && isError) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-surface-soft p-6">
+        <div className="w-full max-w-md">
+          <Notice title="Musée introuvable">
+            {error instanceof Error
+              ? error.message
+              : "Le sous-domaine ne correspond à aucun musée actif."}
+          </Notice>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <PublicMuseumContext.Provider value={{ slug, basePath }}>
+      {children}
+    </PublicMuseumContext.Provider>
+  );
+}
+
+export function PublicMuseumLayout() {
+  return (
+    <PublicMuseumProvider>
+      <Outlet />
+    </PublicMuseumProvider>
+  );
+}
+
+export function usePublicMuseum(): PublicMuseumValue {
+  return useContext(PublicMuseumContext);
+}
+
+export function usePublicMuseumSlug(): string {
+  return useContext(PublicMuseumContext).slug;
+}
+
+export function usePublicMuseumPaths() {
+  const { basePath } = usePublicMuseum();
+  return useMemo(
+    () => ({
+      home: basePath || "/",
+      museum: basePath || "/museum",
+      ar: `${basePath}/ar`,
+      scan: `${basePath}/scan`,
+      visit: `${basePath}/visit`,
+      tickets: `${basePath}/tickets`,
+      activities: (activitySlug: string) =>
+        `${basePath}/activities/${activitySlug}`,
+      booking: (reference: string) =>
+        `${basePath}/bookings/${reference}`,
+    }),
+    [basePath],
+  );
+}

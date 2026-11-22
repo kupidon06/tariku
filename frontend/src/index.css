@@ -1,0 +1,277 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root,
+  .light {
+    color-scheme: light;
+    --brand: 55 53 47;
+    --brand-light: 107 106 102;
+    --brand-lighter: 160 159 154;
+    --brand-soft: 241 241 239;
+    --brand-dark: 31 30 27;
+    --brand-deeper: 55 53 47;
+    --brand-ink: 255 255 255;
+
+    --ink: 55 53 47;
+    --ink-soft: 95 94 91;
+    --ink-muted: 120 119 116;
+
+    --surface: 255 255 255;
+    --surface-soft: 247 247 245;
+    --surface-muted: 239 239 237;
+    --sidebar: 239 239 236;
+
+    --line: 226 226 223;
+    --shadow-card: 0 1px 2px rgba(15, 15, 15, 0.04);
+    --shadow-hover: 0 8px 24px rgba(15, 15, 15, 0.08);
+  }
+
+  .dark {
+    color-scheme: dark;
+    --brand: 237 237 236;
+    --brand-light: 184 184 180;
+    --brand-lighter: 135 135 131;
+    --brand-soft: 44 44 44;
+    --brand-dark: 255 255 255;
+    --brand-deeper: 222 222 219;
+    --brand-ink: 25 25 25;
+
+    --ink: 237 237 236;
+    --ink-soft: 200 200 197;
+    --ink-muted: 155 155 152;
+
+    --surface: 29 29 29;
+    --surface-soft: 43 43 43;
+    --surface-muted: 58 58 58;
+    --sidebar: 47 47 47;
+
+    --line: 68 68 68;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25);
+    --shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-surface-soft text-ink font-sans antialiased;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  ::selection {
+    background: rgb(var(--brand) / 0.35);
+    color: rgb(var(--ink));
+  }
+
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@layer components {
+  .input {
+    @apply w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-ink-muted;
+  }
+  .input:focus {
+    @apply border-brand ring-4 ring-ink/10;
+  }
+  .input:disabled {
+    @apply cursor-not-allowed bg-surface-muted/60 text-ink-muted;
+  }
+  select.input option {
+    background-color: rgb(var(--surface));
+    color: rgb(var(--ink));
+  }
+  .field-label {
+    @apply mb-1.5 block text-[10px] font-extrabold uppercase tracking-[0.14em] text-ink-muted;
+  }
+  .card {
+    @apply rounded-2xl border border-line/70 bg-surface shadow-card;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-xs font-semibold text-brand-ink transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-xs font-extrabold text-ink transition hover:border-brand hover:bg-brand-soft/40;
+  }
+  .eyebrow {
+    @apply text-[10px] font-extrabold uppercase tracking-[0.2em] text-ink-muted;
+  }
+  .display-title {
+    @apply text-2xl font-semibold leading-tight tracking-tight text-ink md:text-[1.75rem];
+  }
+  .workspace {
+    background-color: rgb(var(--surface-soft));
+  }
+  .paper-rule {
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgb(var(--line)) 0,
+      rgb(var(--line)) 4px,
+      transparent 4px,
+      transparent 9px
+    );
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* CKEditor 5 — intégration aux tokens TARIKU */
+.ckeditor-shell .ck.ck-toolbar {
+  border: 0 !important;
+  border-bottom: 1px solid rgb(var(--line)) !important;
+  background: rgb(var(--surface-soft)) !important;
+}
+.ckeditor-shell {
+  width: 100%;
+}
+.ckeditor-shell .ck.ck-editor__main > .ck-editor__editable {
+  min-height: clamp(240px, 45vh, 560px);
+  max-height: 72vh;
+  overflow-y: auto;
+  border: 0 !important;
+  background: rgb(var(--surface)) !important;
+  color: rgb(var(--ink)) !important;
+  box-shadow: none !important;
+}
+.ckeditor-shell .ck.ck-editor__main > .ck-editor__editable:focus {
+  box-shadow: none !important;
+}
+@media (max-width: 767.98px) {
+  .ckeditor-shell .ck.ck-editor__main > .ck-editor__editable {
+    min-height: 260px;
+    max-height: none;
+  }
+}
+.ckeditor-shell .ck.ck-button,
+.ckeditor-shell .ck.ck-dropdown__button {
+  color: rgb(var(--ink-muted)) !important;
+}
+.ckeditor-shell .ck.ck-button:hover,
+.ckeditor-shell .ck.ck-dropdown__button:hover {
+  background: rgb(var(--surface-muted)) !important;
+  color: rgb(var(--ink)) !important;
+}
+.ckeditor-shell .ck.ck-button.ck-on {
+  background: rgb(var(--surface-muted)) !important;
+  color: rgb(var(--ink)) !important;
+}
+.ckeditor-shell .ck.ck-separator {
+  border-color: rgb(var(--line)) !important;
+}
+.ckeditor-shell .ck.ck-list {
+  background: rgb(var(--surface)) !important;
+}
+.ckeditor-shell .ck.ck-list__item .ck-button {
+  color: rgb(var(--ink)) !important;
+}
+.ckeditor-shell .ck.ck-placeholder::before {
+  color: rgb(var(--ink-muted)) !important;
+}
+.ck-content audio,
+.ck-content video {
+  max-width: 100%;
+  border-radius: 10px;
+}
+.ck-content figure {
+  margin: 1rem 0;
+}
+.ck-content figcaption {
+  margin-top: 0.35rem;
+  font-size: 11px;
+  color: rgb(var(--ink-muted));
+}
+
+
+/* Menus natifs et panneaux CKEditor en dark */
+.dark select.input option {
+  background-color: rgb(var(--surface));
+  color: rgb(var(--ink));
+}
+.dark .ckeditor-shell .ck.ck-dropdown__panel,
+.dark .ckeditor-shell .ck.ck-list {
+  background: rgb(var(--surface)) !important;
+  border-color: rgb(var(--line)) !important;
+}
+.dark .ckeditor-shell .ck.ck-list__item .ck-button,
+.dark .ckeditor-shell .ck.ck-dropdown__panel .ck-button {
+  color: rgb(var(--ink)) !important;
+}
+.dark .ckeditor-shell .ck.ck-list__item .ck-button:hover,
+.dark .ckeditor-shell .ck.ck-dropdown__panel .ck-button:hover {
+  background: rgb(var(--surface-muted)) !important;
+}
+.dark .ckeditor-shell .ck.ck-button .ck-icon,
+.dark .ckeditor-shell .ck.ck-dropdown__button .ck-icon {
+  color: rgb(var(--ink)) !important;
+}
+
+
+@keyframes scanline {
+  0% { top: 7%; opacity: 0.4; }
+  50% { top: 92%; opacity: 1; }
+  100% { top: 7%; opacity: 0.4; }
+}
+.scan-line {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent);
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.75);
+  animation: scanline 2.4s ease-in-out infinite;
+}
+
+/* Contenu CKEditor rendu dans le drawer AR public */
+.ar-description {
+  font-size: 13px;
+  line-height: 1.65;
+  color: rgb(255 255 255 / 0.86);
+  overflow-wrap: anywhere;
+}
+.ar-description * {
+  color: inherit !important;
+  background-color: transparent !important;
+}
+.ar-description h1,
+.ar-description h2,
+.ar-description h3,
+.ar-description h4 {
+  margin: 1.1rem 0 0.45rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #fff !important;
+}
+.ar-description h1 { font-size: 1.35rem; }
+.ar-description h2 { font-size: 1.2rem; }
+.ar-description h3 { font-size: 1.08rem; }
+.ar-description p { margin: 0.55rem 0; }
+.ar-description ul,
+.ar-description ol { margin: 0.55rem 0; padding-left: 1.25rem; }
+.ar-description ul { list-style: disc; }
+.ar-description ol { list-style: decimal; }
+.ar-description li { margin: 0.2rem 0; }
+.ar-description a { color: #6ee7b7 !important; text-decoration: underline; }
+.ar-description strong { color: #fff !important; font-weight: 700; }
+.ar-description em { font-style: italic; }
+.ar-description code { border-radius: 4px; background: rgb(255 255 255 / 0.1) !important; padding: 0.1rem 0.3rem; font-size: 0.9em; }
+.ar-description blockquote { margin: 0.75rem 0; border-left: 2px solid #6ee7b7; padding-left: 0.85rem; color: rgb(255 255 255 / 0.68) !important; }
+.ar-description img { display: block; max-width: 100%; margin: 0.7rem 0; border-radius: 10px; }
+.ar-description figure { margin: 0.7rem 0; }
+.ar-description figcaption { margin-top: 0.3rem; font-size: 11px; color: rgb(255 255 255 / 0.5) !important; }
+.ar-description audio,
+.ar-description video { display: block; width: 100%; margin: 0.6rem 0; border-radius: 10px; background: #111; }
+.ar-description table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; font-size: 12px; }
+.ar-description th,
+.ar-description td { border: 1px solid rgb(255 255 255 / 0.14); padding: 0.4rem 0.55rem; text-align: left; }
+.ar-description th { color: #fff !important; font-weight: 600; }
