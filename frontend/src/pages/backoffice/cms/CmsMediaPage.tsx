@@ -15,6 +15,7 @@ import { useCmsSiteForMuseum } from "@/lib/cms-hooks";
 import type { CMSAsset, CMSFolder } from "@/lib/cms-types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "@/lib/i18n";
+import { useConfirm } from "@/components/ConfirmDialog";
 
 const KIND_LABELS: Record<string, string> = {
   IMAGE: "Image",
@@ -25,6 +26,7 @@ const KIND_LABELS: Record<string, string> = {
 
 export function CmsMediaPage() {
   const { t } = useI18n();
+  const { confirm } = useConfirm();
   const { museumId = "" } = useParams();
   const { data: site, isLoading: siteLoading } = useCmsSiteForMuseum(museumId);
   const queryClient = useQueryClient();
@@ -90,7 +92,7 @@ export function CmsMediaPage() {
   };
 
   const remove = async (asset: CMSAsset) => {
-    if (!window.confirm(t("Supprimer « {{name}} » ?", { name: asset.title || asset.alt || t("ce média") }))) return;
+    if (!(await confirm({ message: t("Supprimer « {{name}} » ?", { name: asset.title || asset.alt || t("ce média") }), destructive: true, confirmLabel: t("Supprimer") }))) return;
     setError(null);
     try {
       await api.cms.deleteAsset(asset.id);
@@ -157,11 +159,11 @@ export function CmsMediaPage() {
         <div className="flex gap-2">
           <button type="button" className="btn-secondary" onClick={() => setFolderOpen(true)}>
             <FolderPlus className="h-4 w-4" />
-            Dossier
+            {t("Dossier")}
           </button>
           <button type="button" className="btn-primary" onClick={() => inputRef.current?.click()}>
             <Upload className="h-4 w-4" />
-            Importer
+            {t("Importer")}
           </button>
           <input
             ref={inputRef}
@@ -224,7 +226,7 @@ export function CmsMediaPage() {
           action={
             <button type="button" className="btn-primary" onClick={() => inputRef.current?.click()}>
               <Upload className="h-4 w-4" />
-              Importer un média
+              {t("Importer un média")}
             </button>
           }
         />

@@ -12,6 +12,7 @@ import { useApplyTheme } from "@/lib/theme";
 import { useAuth } from "@/lib/auth";
 import { useMuseums } from "@/lib/hooks";
 import { Notice, Spinner } from "@/components/ui";
+import { useI18n } from "@/lib/i18n";
 import { LoginPage, RegisterPage } from "@/pages/AuthPages";
 import { MuseumCreatePage } from "@/pages/backoffice/MuseumCreatePage";
 import { DashboardPage } from "@/pages/backoffice/DashboardPage";
@@ -20,7 +21,6 @@ import { ArtworkAnalyticsPage } from "@/pages/backoffice/ArtworkAnalyticsPage";
 import { ArtworkVisualSearchPage } from "@/pages/backoffice/ArtworkVisualSearchPage";
 import { TeamPage } from "@/pages/backoffice/TeamPage";
 import { InvitationAcceptPage } from "@/pages/InvitationAcceptPage";
-import { ArtworkARExperiencePage } from "@/public/ArtworkARExperiencePage";
 import { PublicMuseumPage } from "@/public/PublicMuseumPage";
 import { PublicMuseumLayout } from "@/public/PublicMuseumContext";
 import { VisitRequestPage } from "@/public/VisitRequestPage";
@@ -38,14 +38,14 @@ import { CmsRoutesPage } from "@/pages/backoffice/cms/CmsRoutesPage";
 const ArtworkFormPage = lazy(() =>
   import("@/pages/backoffice/ArtworkFormPage").then((module) => ({ default: module.ArtworkFormPage })),
 );
-const ImmersiveArtworkPage = lazy(() =>
-  import("@/public/ImmersiveArtworkPage").then((module) => ({
-    default: module.ImmersiveArtworkPage,
-  })),
-);
 const CmsPageBuilderPage = lazy(() =>
   import("@/pages/backoffice/cms/CmsPageBuilderPage").then((module) => ({
     default: module.CmsPageBuilderPage,
+  })),
+);
+const ArtworkARExperiencePage = lazy(() =>
+  import("@/public/ArtworkARExperiencePage").then((module) => ({
+    default: module.ArtworkARExperiencePage,
   })),
 );
 import { MuseumSettingsPage } from "@/pages/backoffice/MuseumSettingsPage";
@@ -72,11 +72,12 @@ function HomeRedirect() {
 
 function BackofficeIndexRedirect() {
   const { data: museums, isLoading, isError, error } = useMuseums();
-  if (isLoading) return <Spinner label="Ouverture du backoffice…" />;
+  const { t } = useI18n();
+  if (isLoading) return <Spinner label={t("Ouverture du backoffice…")} />;
   if (isError) {
     return (
-      <Notice title="Backoffice indisponible">
-        {error instanceof Error ? error.message : "Impossible de charger vos musées."}
+      <Notice title={t("Backoffice indisponible")}>
+        {error instanceof Error ? error.message : t("Impossible de charger vos musées.")}
       </Notice>
     );
   }
@@ -85,12 +86,15 @@ function BackofficeIndexRedirect() {
 }
 
 function NotFound() {
+  const { t } = useI18n();
   return (
     <div className="grid min-h-screen place-items-center bg-surface-soft p-6">
       <div className="w-full max-w-md">
-        <Notice title="Page introuvable">Le lien est incorrect ou l'écran n'existe pas encore.</Notice>
+        <Notice title={t("Page introuvable")}>
+          {t("Le lien est incorrect ou l'écran n'existe pas encore.")}
+        </Notice>
         <a href="/backoffice" className="btn-primary mt-4">
-          Retour au backoffice
+          {t("Retour au backoffice")}
         </a>
       </div>
     </div>
@@ -99,6 +103,7 @@ function NotFound() {
 
 export default function App() {
   useApplyTheme();
+  const { t } = useI18n();
 
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
@@ -112,18 +117,19 @@ export default function App() {
           <Route
             path="/m/:museumSlug/ar"
             element={
-              <Suspense
-                fallback={
-                  <div className="grid h-[100dvh] place-items-center bg-[#05060a] text-xs font-medium text-white/55">
-                    Ouverture de la galerie immersive…
-                  </div>
-                }
-              >
-                <ImmersiveArtworkPage />
+              <Suspense fallback={<div className="grid h-[100dvh] place-items-center bg-[#05060a] text-xs font-medium text-white/55">{t("Ouverture de la reconnaissance…")}</div>}>
+                <ArtworkARExperiencePage />
               </Suspense>
             }
           />
-          <Route path="/m/:museumSlug/scan" element={<ArtworkARExperiencePage />} />
+          <Route
+            path="/m/:museumSlug/scan"
+            element={
+              <Suspense fallback={<div className="grid h-[100dvh] place-items-center bg-[#05060a] text-xs font-medium text-white/55">{t("Ouverture de la reconnaissance…")}</div>}>
+                <ArtworkARExperiencePage />
+              </Suspense>
+            }
+          />
           <Route path="/m/:museumSlug/visit" element={<VisitRequestPage />} />
           <Route path="/m/:museumSlug/tickets" element={<TicketBookingPage />} />
           <Route path="/m/:museumSlug/activities/:activitySlug" element={<ActivityBookingPage />} />
@@ -134,18 +140,19 @@ export default function App() {
           <Route
             path="/ar"
             element={
-              <Suspense
-                fallback={
-                  <div className="grid h-[100dvh] place-items-center bg-[#05060a] text-xs font-medium text-white/55">
-                    Ouverture de la galerie immersive…
-                  </div>
-                }
-              >
-                <ImmersiveArtworkPage />
+              <Suspense fallback={<div className="grid h-[100dvh] place-items-center bg-[#05060a] text-xs font-medium text-white/55">{t("Ouverture de la reconnaissance…")}</div>}>
+                <ArtworkARExperiencePage />
               </Suspense>
             }
           />
-          <Route path="/scan" element={<ArtworkARExperiencePage />} />
+          <Route
+            path="/scan"
+            element={
+              <Suspense fallback={<div className="grid h-[100dvh] place-items-center bg-[#05060a] text-xs font-medium text-white/55">{t("Ouverture de la reconnaissance…")}</div>}>
+                <ArtworkARExperiencePage />
+              </Suspense>
+            }
+          />
           <Route path="/visit" element={<VisitRequestPage />} />
           <Route path="/tickets" element={<TicketBookingPage />} />
           <Route path="/activities/:activitySlug" element={<ActivityBookingPage />} />
@@ -166,7 +173,7 @@ export default function App() {
           path="/backoffice/museums/:museumId/cms/pages/:pageId/builder"
           element={
             <RequireAuth>
-              <Suspense fallback={<Spinner label="Ouverture du Page Builder…" />}>
+              <Suspense fallback={<Spinner label={t("Ouverture du Page Builder…")} />}>
                 <CmsPageBuilderPage />
               </Suspense>
             </RequireAuth>
@@ -202,7 +209,7 @@ export default function App() {
           <Route
             path="museums/:museumId/artworks/new"
             element={
-              <Suspense fallback={<Spinner label="Ouverture de l'éditeur…" />}>
+              <Suspense fallback={<Spinner label={t("Ouverture de l'éditeur…")} />}>
                 <ArtworkFormPage />
               </Suspense>
             }
@@ -210,7 +217,7 @@ export default function App() {
           <Route
             path="museums/:museumId/artworks/:artworkId"
             element={
-              <Suspense fallback={<Spinner label="Ouverture de l'éditeur…" />}>
+              <Suspense fallback={<Spinner label={t("Ouverture de l'éditeur…")} />}>
                 <ArtworkFormPage />
               </Suspense>
             }

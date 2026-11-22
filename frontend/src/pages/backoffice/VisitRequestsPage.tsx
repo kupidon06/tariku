@@ -4,6 +4,7 @@ import { Check, ClipboardList, Pencil, Trash2, X } from "lucide-react";
 import { EmptyState, Field, Modal, Notice, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { useVisitRequests } from "@/lib/hooks";
 import type { VisitRequest } from "@/lib/types";
 import { formatDate, formatDateTime, statusLabel } from "@/public/publicUtils";
@@ -12,6 +13,7 @@ export function VisitRequestsPage() {
   const { museumId = "" } = useParams();
   const { data, isLoading, isError, error, refetch } = useVisitRequests(museumId);
   const { t } = useI18n();
+  const { confirm, prompt } = useConfirm();
   const [filter, setFilter] = useState("");
   const [selected, setSelected] = useState<VisitRequest | null>(null);
   const [editing, setEditing] = useState<VisitRequest | null>(null);
@@ -88,7 +90,15 @@ export function VisitRequestsPage() {
   };
 
   const removeRequest = async (request: VisitRequest) => {
-    if (!window.confirm(`${t("Supprimer")} ${request.reference} ?`)) return;
+    if (
+      !(await confirm({
+        message: t("Supprimer la demande {{reference}} ?", { reference: request.reference }),
+        destructive: true,
+        confirmLabel: t("Supprimer"),
+      }))
+    ) {
+      return;
+    }
     setBusy(true);
     setActionError(null);
     try {
@@ -127,7 +137,7 @@ export function VisitRequestsPage() {
   if (isLoading) return <Spinner label={t("Chargement des demandes…")} />;
   if (isError) {
     return (
-      <Notice title="Demandes indisponibles">
+      <Notice title={t("Demandes indisponibles")}>
         {error instanceof Error ? error.message : "Impossible de charger les demandes."}
       </Notice>
     );
@@ -143,8 +153,8 @@ export function VisitRequestsPage() {
         </p>
       </div>
 
-      {notice ? <Notice kind="success" title="Action effectuée">{notice}</Notice> : null}
-      {actionError ? <Notice title="Action impossible">{actionError}</Notice> : null}
+      {notice ? <Notice kind="success" title={t("Action effectuée")}>{notice}</Notice> : null}
+      {actionError ? <Notice title={t("Action impossible")}>{actionError}</Notice> : null}
 
       <div className="flex flex-wrap items-center gap-2">
         <select className="input h-10 w-56" value={filter} onChange={(event) => setFilter(event.target.value)}>
@@ -257,11 +267,19 @@ export function VisitRequestsPage() {
               className="btn-secondary"
               disabled={busy || ["APPROVED", "CONVERTED", "REJECTED", "CANCELLED"].includes(selected.status)}
               onClick={() => {
-                const note = window.prompt("Motif du refus ?") ?? "";
-                void run(
-                  () => api.booking.rejectVisitRequest(selected.id, note),
-                  t("Demande refusée."),
-                );
+                void (async () => {
+                  const note = await prompt({
+                    title: t("Refuser la demande"),
+                    message: t("Motif du refus ?"),
+                    label: t("Note interne"),
+                    multiline: true,
+                  });
+                  if (note === null) return;
+                  void run(
+                    () => api.booking.rejectVisitRequest(selected.id, note),
+                    t("Demande refusée."),
+                  );
+                })();
               }}
             >
               <X className="h-4 w-4" />
@@ -314,7 +332,7 @@ export function VisitRequestsPage() {
           }
         >
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Type">
+            <Field label={t("Type")}>
               <select className="input" value={editForm.kind} onChange={(e) => setEditForm({ ...editForm, kind: e.target.value })}>
                 <option value="APPOINTMENT">{t("Rendez-vous")}</option>
                 <option value="GROUP">{t("Groupe")}</option>
@@ -322,59 +340,59 @@ export function VisitRequestsPage() {
                 <option value="OTHER">{t("Autre")}</option>
               </select>
             </Field>
-            <Field label="Organisation">
+            <Field label={t("Organisation")}>
               <input className="input" value={editForm.organization} onChange={(e) => setEditForm({ ...editForm, organization: e.target.value })} />
             </Field>
-            <Field label="Contact" required>
+            <Field label={t("Contact")} required>
               <input className="input" value={editForm.contact_name} onChange={(e) => setEditForm({ ...editForm, contact_name: e.target.value })} />
             </Field>
-            <Field label="Email" required>
+            <Field label={t("Email")} required>
               <input className="input" type="email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} />
             </Field>
-            <Field label="Téléphone">
+            <Field label={t("Téléphone")}>
               <input className="input" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} />
             </Field>
-            <Field label="Date souhaitée" required>
+            <Field label={t("Date souhaitée")} required>
               <input className="input" type="date" value={editForm.preferred_date} onChange={(e) => setEditForm({ ...editForm, preferred_date: e.target.value })} />
             </Field>
-            <Field label="Début">
+            <Field label={t("Début")}>
               <input className="input" type="time" value={editForm.preferred_start_time} onChange={(e) => setEditForm({ ...editForm, preferred_start_time: e.target.value })} />
             </Field>
-            <Field label="Fin">
+            <Field label={t("Fin")}>
               <input className="input" type="time" value={editForm.preferred_end_time} onChange={(e) => setEditForm({ ...editForm, preferred_end_time: e.target.value })} />
             </Field>
-            <Field label="Participants">
+            <Field label={t("Participants")}>
               <input className="input" type="number" min={1} value={editForm.participants_count} onChange={(e) => setEditForm({ ...editForm, participants_count: e.target.value })} />
             </Field>
-            <Field label="Accompagnateurs">
+            <Field label={t("Accompagnateurs")}>
               <input className="input" type="number" min={0} value={editForm.chaperones_count} onChange={(e) => setEditForm({ ...editForm, chaperones_count: e.target.value })} />
             </Field>
-            <Field label="Tranche d'âge">
+            <Field label={t("Tranche d'âge")}>
               <input className="input" value={editForm.age_range} onChange={(e) => setEditForm({ ...editForm, age_range: e.target.value })} />
             </Field>
-            <Field label="Objectif">
+            <Field label={t("Objectif")}>
               <input className="input" value={editForm.objective} onChange={(e) => setEditForm({ ...editForm, objective: e.target.value })} />
             </Field>
-            <Field label="Devis (€)">
+            <Field label={t("Devis (€)")}>
               <input className="input" type="number" step="0.01" value={editForm.quoted_amount} onChange={(e) => setEditForm({ ...editForm, quoted_amount: e.target.value })} />
             </Field>
-            <Field label="Acompte (€)">
+            <Field label={t("Acompte (€)")}>
               <input className="input" type="number" step="0.01" value={editForm.deposit_amount} onChange={(e) => setEditForm({ ...editForm, deposit_amount: e.target.value })} />
             </Field>
           </div>
           <div className="mt-3 grid gap-3">
-            <Field label="Besoins particuliers">
+            <Field label={t("Besoins particuliers")}>
               <textarea className="input min-h-20" value={editForm.special_needs} onChange={(e) => setEditForm({ ...editForm, special_needs: e.target.value })} />
             </Field>
-            <Field label="Message">
+            <Field label={t("Message")}>
               <textarea className="input min-h-20" value={editForm.message} onChange={(e) => setEditForm({ ...editForm, message: e.target.value })} />
             </Field>
-            <Field label="Note interne">
+            <Field label={t("Note interne")}>
               <textarea className="input min-h-20" value={editForm.decision_note} onChange={(e) => setEditForm({ ...editForm, decision_note: e.target.value })} />
             </Field>
             <label className="flex items-center gap-2 text-xs">
               <input type="checkbox" checked={editForm.deposit_required} onChange={(e) => setEditForm({ ...editForm, deposit_required: e.target.checked })} />
-              Acompte requis
+              {t("Acompte requis")}
             </label>
           </div>
         </Modal>

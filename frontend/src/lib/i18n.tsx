@@ -23,6 +23,8 @@ const INTL_LOCALES: Record<Locale, string> = {
   ru: "ru-RU",
 };
 
+import { AUDIT_EN, AUDIT_RU } from "./i18n-audit";
+
 const STATUS_LABELS: Record<Locale, Record<string, string>> = {
   fr: {
     PENDING: "En attente", UNDER_REVIEW: "En cours d'examen",
@@ -1468,8 +1470,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const t = useCallback(
     (key: string, vars?: Record<string, string | number>) => {
       if (locale === "fr") return interpolate(key, vars);
-      if (locale === "en") return interpolate(COMMON_EN[key] ?? EXTRA_EN[key] ?? AUTH_EN[key] ?? UI_EN[key] ?? FINAL_EN[key] ?? FORM_EN[key] ?? VISUAL_EN[key] ?? key, vars);
-      return interpolate(COMMON_RU[key] ?? EXTRA_RU[key] ?? AUTH_RU[key] ?? UI_RU[key] ?? FINAL_RU[key] ?? FORM_RU[key] ?? VISUAL_RU[key] ?? key, vars);
+      if (locale === "en") return interpolate(COMMON_EN[key] ?? EXTRA_EN[key] ?? AUTH_EN[key] ?? UI_EN[key] ?? FINAL_EN[key] ?? FORM_EN[key] ?? VISUAL_EN[key] ?? AUDIT_EN[key] ?? key, vars);
+      return interpolate(COMMON_RU[key] ?? EXTRA_RU[key] ?? AUTH_RU[key] ?? UI_RU[key] ?? FINAL_RU[key] ?? FORM_RU[key] ?? VISUAL_RU[key] ?? AUDIT_RU[key] ?? key, vars);
     },
     [locale],
   );

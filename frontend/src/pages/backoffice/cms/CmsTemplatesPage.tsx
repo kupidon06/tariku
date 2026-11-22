@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { useCmsSiteForMuseum } from "@/lib/cms-hooks";
 import type { CMSTemplate } from "@/lib/cms-types";
 import { useI18n } from "@/lib/i18n";
+import { useConfirm } from "@/components/ConfirmDialog";
 
 const TYPE_LABELS: Record<string, string> = {
   PAGE: "Page complète",
@@ -22,6 +23,7 @@ const TYPE_LABELS: Record<string, string> = {
 
 export function CmsTemplatesPage() {
   const { t } = useI18n();
+  const { confirm } = useConfirm();
   const { museumId = "" } = useParams();
   const navigate = useNavigate();
   const { data: site, isLoading: siteLoading } = useCmsSiteForMuseum(museumId);
@@ -88,7 +90,7 @@ export function CmsTemplatesPage() {
   };
 
   const remove = async (template: CMSTemplate) => {
-    if (!window.confirm(t("Supprimer le template « {{name}} » ?", { name: template.name }))) return;
+    if (!(await confirm({ message: t("Supprimer le template « {{name}} » ?", { name: template.name }), destructive: true, confirmLabel: t("Supprimer") }))) return;
     setError(null);
     try {
       await api.cms.deleteTemplate(template.id);

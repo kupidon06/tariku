@@ -1,13 +1,13 @@
 """Recherche visuelle des œuvres — pipeline aligné sur Djengoo Market.
 
 Modèle : CLIP ViT-B/32 ONNX, vecteur 512D + pHash.
-Recherche : similarité cosinus sur les embeddings de référence.
-Décision : pHash proche = exact, sinon cosinus >= seuil.
+Recherche : embeddings couleur et niveaux de gris, similarité cosinus.
+Décision : pHash proche = exact, sinon score combiné >= seuil, puis
+vérification structurelle ORB/homographie sur les scores intermédiaires.
 
-Seule adaptation par rapport au pipeline Market : chaque image de référence
-produit plusieurs recadrages (image entière, centre, quatre zones). Cela permet
-de reconnaître une œuvre partiellement visible sans ajouter de modèle local
-supplémentaire (ORB, FAISS, RANSAC).
+Chaque image de référence produit plusieurs recadrages (image entière, centre,
+quatre zones), en couleur et en gris, pour reconnaître une œuvre partiellement
+visible tout en réduisant les faux positifs liés à la couleur/texture globale.
 """
 from __future__ import annotations
 
@@ -28,6 +28,7 @@ from .models import Artwork, ArtworkMedia, VisualIndexEntry
 logger = logging.getLogger("tariku")
 
 VECTOR_DIMS = 512
+GRAY_SUFFIX = "-gray"
 
 REFERENCE_CROPS = (
     (VisualIndexEntry.Crop.FULL, None),
@@ -165,6 +166,51 @@ def _remote_embeddings_batch(
     return [_remote_embedding(raw, content_type) for _name, raw in images]
 
 
+def _remote_verify(
+    query_raw: bytes, reference_raw: bytes, content_type: str = "image/jpeg"
+) -> dict | None:
+    """Vérification structurelle ORB/homographie, si le service la fournit."""
+    base_url = _vision_base_url()
+    if not base_url:
+        return None
+    try:
+        response = requests.post(
+            f"{base_url}/verify",
+            files={
+                "query": ("query-image", query_raw, content_type or "image/jpeg"),
+                "reference": ("reference-image", reference_raw, "image/jpeg"),
+            },
+            headers=_vision_headers(),
+            timeout=getattr(settings, "TARIKU_VISION_TIMEOUT", 15),
+        )
+    except requests.RequestException:
+        logger.warning("Vérification ORB indisponible.", exc_info=True)
+        return None
+    if response.status_code == 404:
+        return None
+    if response.status_code != 200:
+        logger.warning(
+            "Vérification ORB HTTP %s : %s", response.status_code, response.text[:300]
+        )
+        return None
+    try:
+        data = response.json()
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _media_bytes(media: ArtworkMedia) -> bytes | None:
+    try:
+        media.file.open("rb")
+        raw = media.file.read()
+        media.file.close()
+        return raw
+    except Exception:  # noqa: BLE001
+        logger.warning("Lecture de référence visuelle impossible : %s", media.pk)
+        return None
+
+
 def embed_image(raw: bytes, content_type: str = "image/jpeg") -> ImageEmbedding:
     if not raw:
         raise VisionUnavailable("Image vide.")
@@ -176,6 +222,30 @@ def embed_image(raw: bytes, content_type: str = "image/jpeg") -> ImageEmbedding:
     except Exception as exc:  # noqa: BLE001
         raise VisionUnavailable("Fichier image invalide.") from exc
     return _remote_embedding(raw, content_type)
+
+
+def embed_image_variants(
+    raw: bytes, content_type: str = "image/jpeg"
+) -> tuple[ImageEmbedding, ImageEmbedding]:
+    """Retourne l'embedding couleur et l'embedding niveaux de gris de la requête."""
+    if not raw:
+        raise VisionUnavailable("Image vide.")
+    max_bytes = getattr(settings, "TARIKU_VISUAL_MAX_BYTES", 20 * 1024 * 1024)
+    if len(raw) > max_bytes:
+        raise VisionUnavailable("Image trop volumineuse.")
+    try:
+        image = _open_image(raw)
+    except Exception as exc:  # noqa: BLE001
+        raise VisionUnavailable("Fichier image invalide.") from exc
+    color_bytes = _encode_crop(image, None)
+    gray_bytes = _encode_crop(_gray_image(image), None)
+    embeddings = _remote_embeddings_batch(
+        [("query-color.jpg", color_bytes), ("query-gray.jpg", gray_bytes)],
+        "image/jpeg",
+    )
+    if len(embeddings) != 2:
+        raise VisionUnavailable("Réponse de requête visuelle incomplète.")
+    return embeddings[0], embeddings[1]
 
 
 def _encode_crop(image: Image.Image, box) -> bytes:
@@ -195,9 +265,14 @@ def _encode_crop(image: Image.Image, box) -> bytes:
     return buffer.getvalue()
 
 
-def _reference_crops(image: Image.Image):
+def _gray_image(image: Image.Image) -> Image.Image:
+    return ImageOps.grayscale(image).convert("RGB")
+
+
+def _reference_crops(image: Image.Image, *, gray: bool = False):
+    source = _gray_image(image) if gray else image
     for crop, box in REFERENCE_CROPS:
-        yield crop, _encode_crop(image, box)
+        yield crop, _encode_crop(source, box)
 
 
 def index_media(media: ArtworkMedia, *, force: bool = False) -> bool:
@@ -223,6 +298,7 @@ def index_media(media: ArtworkMedia, *, force: bool = False) -> bool:
         and media.checksum == checksum
         and media.embedding
         and media.visual_entries.exists()
+        and media.visual_entries.filter(model_version__endswith=GRAY_SUFFIX).exists()
         and (not expected_model or media.model_version == expected_model)
     ):
         return True
@@ -230,11 +306,15 @@ def index_media(media: ArtworkMedia, *, force: bool = False) -> bool:
     try:
         image = _open_image(raw)
         crops = list(_reference_crops(image))
+        gray_crops = list(_reference_crops(image, gray=True))
+        all_crops = crops + gray_crops
         embeddings = _remote_embeddings_batch(
-            crops, getattr(media, "mime", "") or "image/jpeg"
+            all_crops, getattr(media, "mime", "") or "image/jpeg"
         )
-        if len(embeddings) != len(crops):
+        if len(embeddings) != len(all_crops):
             raise VisionUnavailable("Réponse batch incomplète.")
+        color_embeddings = embeddings[: len(crops)]
+        gray_embeddings = embeddings[len(crops) :]
     except VisionUnavailable as exc:
         media.embedding_error = str(exc)
         media.save(update_fields=["embedding_error", "updated_at"])
@@ -247,7 +327,7 @@ def index_media(media: ArtworkMedia, *, force: bool = False) -> bool:
 
     # Remplace les anciennes entrées seulement après un calcul réussi.
     media.visual_entries.all().delete()
-    full = embeddings[0]
+    full = color_embeddings[0]
     media.checksum = checksum
     media.embedding = full.vector
     media.phash = full.phash
@@ -267,7 +347,7 @@ def index_media(media: ArtworkMedia, *, force: bool = False) -> bool:
             "updated_at",
         ]
     )
-    for (crop, _box), embedding in zip(crops, embeddings):
+    for (crop, _box), embedding in zip(crops, color_embeddings):
         VisualIndexEntry.objects.create(
             artwork=media.artwork,
             media=media,
@@ -275,6 +355,15 @@ def index_media(media: ArtworkMedia, *, force: bool = False) -> bool:
             vector=embedding.vector,
             model_version=embedding.model_version,
             provider=embedding.provider,
+        )
+    for (crop, _box), embedding in zip(gray_crops, gray_embeddings):
+        VisualIndexEntry.objects.create(
+            artwork=media.artwork,
+            media=media,
+            crop=crop,
+            vector=embedding.vector,
+            model_version=f"{embedding.model_version}{GRAY_SUFFIX}",
+            provider="clip-gray",
         )
     return True
 
@@ -284,6 +373,7 @@ def ensure_media_embedding(media: ArtworkMedia) -> bool:
         media.embedding
         and len(media.embedding) == VECTOR_DIMS
         and media.visual_entries.exists()
+        and media.visual_entries.filter(model_version__endswith=GRAY_SUFFIX).exists()
     ):
         return True
     return index_media(media, force=True)
@@ -309,16 +399,18 @@ def search_visual(
     collection_id: str | None = None,
     limit: int = 24,
 ) -> dict:
-    query = embed_image(raw, content_type)
+    query, gray_query = embed_image_variants(raw, content_type)
     _debug_save_query(raw)
     threshold = float(getattr(settings, "TARIKU_VISUAL_MIN_SCORE", 0.80))
+    gray_threshold = float(getattr(settings, "TARIKU_VISUAL_GRAY_MIN_SCORE", 0.82))
+    color_weight = float(getattr(settings, "TARIKU_VISUAL_COLOR_WEIGHT", 0.25))
 
     entries = (
         VisualIndexEntry.objects.filter(
             artwork__museum=museum,
             artwork__status=Artwork.Status.PUBLISHED,
             media__kind__in=[ArtworkMedia.Kind.IMAGE, ArtworkMedia.Kind.PANORAMA],
-            model_version=query.model_version,
+            model_version__in=[query.model_version, f"{query.model_version}{GRAY_SUFFIX}"],
         )
         .select_related("artwork", "media", "artwork__collection")
         .order_by("media_id", "crop")
@@ -326,19 +418,29 @@ def search_visual(
     if collection_id:
         entries = entries.filter(artwork__collection_id=collection_id)
 
-    # Un seul meilleur recadrage par média.
+    # Un seul meilleur recadrage couleur et un meilleur recadrage gris par média.
     best_by_media: dict[str, dict] = {}
     for entry in entries:
         if not entry.vector or len(entry.vector) != VECTOR_DIMS:
             continue
         if entry.media.provider == "fallback" or not entry.media.embedding:
             continue
-        similarity = cosine_similarity(query.vector, entry.vector)
-        current = best_by_media.get(str(entry.media_id))
-        if current is None or similarity > current["similarity"]:
-            best_by_media[str(entry.media_id)] = {
+        is_gray = entry.model_version.endswith(GRAY_SUFFIX)
+        reference = gray_query.vector if is_gray else query.vector
+        similarity = cosine_similarity(reference, entry.vector)
+        bucket = best_by_media.setdefault(
+            str(entry.media_id),
+            {
                 "media": entry.media,
                 "artwork": entry.artwork,
+                "color": None,
+                "gray": None,
+            },
+        )
+        key = "gray" if is_gray else "color"
+        current = bucket[key]
+        if current is None or similarity > current["similarity"]:
+            bucket[key] = {
                 "similarity": similarity,
                 "crop": entry.crop,
             }
@@ -346,7 +448,19 @@ def search_visual(
     candidates: list[dict] = []
     for item in best_by_media.values():
         media = item["media"]
-        similarity = item["similarity"]
+        color_match = item.get("color")
+        gray_match = item.get("gray")
+        if color_match is None and gray_match is None:
+            continue
+        color_score = float(color_match["similarity"]) if color_match else 0.0
+        gray_score = float(gray_match["similarity"]) if gray_match else None
+        if gray_score is None:
+            # Ancien index non gris : score dégradé, le temps de réindexer.
+            combined = color_score * 0.90
+            method = "clip_rgb_legacy"
+        else:
+            combined = color_weight * color_score + (1.0 - color_weight) * gray_score
+            method = "clip_rgb_gray"
         phash_match = bool(
             query.phash
             and media.phash
@@ -356,8 +470,10 @@ def search_visual(
             )
         )
         exact = phash_match
-        score = 1.0 if exact else similarity
+        score = 1.0 if exact else combined
         if not exact and score < threshold:
+            continue
+        if not exact and gray_score is not None and gray_score < gray_threshold:
             continue
         candidates.append(
             {
@@ -366,9 +482,13 @@ def search_visual(
                 "score": round(float(score), 4),
                 "match_type": "exact" if exact else "similar",
                 "verification": {
-                    "method": "phash" if exact else "clip_global",
-                    "crop": item["crop"],
-                    "global_score": round(float(similarity), 4),
+                    "method": "phash" if exact else method,
+                    "crop": (gray_match or color_match)["crop"],
+                    "global_score": round(float(combined), 4),
+                    "color_score": round(color_score, 4),
+                    "gray_score": (
+                        round(float(gray_score), 4) if gray_score is not None else None
+                    ),
                     "phash_hamming": (
                         _hamming(query.phash, media.phash)
                         if query.phash and media.phash
@@ -395,6 +515,49 @@ def search_visual(
         best_by_artwork.values(),
         key=lambda item: (0 if item["match_type"] == "exact" else 1, -item["score"]),
     )
+
+    # CLIP + grayscale reste sensible aux textures sombres. Tous les matchs
+    # sont donc vérifiés par ORB/homographie, y compris les pHash et les scores
+    # élevés : une vraie œuvre doit partager des points structurels.
+    if getattr(settings, "TARIKU_VISUAL_ORB_ENABLED", True):
+        min_matches = int(getattr(settings, "TARIKU_VISUAL_ORB_MIN_MATCHES", 14))
+        min_inliers = int(getattr(settings, "TARIKU_VISUAL_ORB_MIN_INLIERS", 8))
+        min_ratio = float(getattr(settings, "TARIKU_VISUAL_ORB_MIN_INLIER_RATIO", 0.01))
+        required = bool(getattr(settings, "TARIKU_VISUAL_ORB_REQUIRED", True))
+        verified = []
+        for candidate in ordered_all:
+            reference_raw = _media_bytes(candidate["media"])
+            if reference_raw is None:
+                if not required:
+                    verified.append(candidate)
+                continue
+            orb = _remote_verify(raw, reference_raw, content_type)
+            if orb is None:
+                candidate["verification"]["orb"] = {"available": False}
+                if not required:
+                    verified.append(candidate)
+                continue
+            candidate["verification"]["orb"] = orb
+            if (
+                int(orb.get("matches", 0)) >= min_matches
+                and int(orb.get("inliers", 0)) >= min_inliers
+                and float(orb.get("inlier_ratio", 0)) >= min_ratio
+            ):
+                verified.append(candidate)
+            else:
+                logger.info(
+                    "ORB reject artwork=%s score=%s matches=%s inliers=%s ratio=%s",
+                    candidate["artwork"].pk,
+                    candidate["score"],
+                    orb.get("matches"),
+                    orb.get("inliers"),
+                    orb.get("inlier_ratio"),
+                )
+        ordered_all = sorted(
+            verified,
+            key=lambda item: (0 if item["match_type"] == "exact" else 1, -item["score"]),
+        )
+
     ordered = ordered_all[:limit]
     margin = float(getattr(settings, "TARIKU_VISUAL_AMBIGUITY_MARGIN", 0.02))
     ambiguous = bool(

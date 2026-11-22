@@ -133,7 +133,7 @@ export function TicketBookingPage() {
       <div className="min-h-[100dvh] bg-surface-soft p-6">
         <div className="mx-auto max-w-2xl">
           <Notice title={t("Billetterie indisponible")}>
-            La billetterie n'est pas activée pour ce musée.
+            {t("La billetterie n'est pas activée pour ce musée.")}
           </Notice>
           <Link to={paths.home} className="btn-secondary mt-4">
             {t("Retour à la fiche du musée")}

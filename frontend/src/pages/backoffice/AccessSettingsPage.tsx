@@ -36,8 +36,8 @@ export function AccessSettingsPage() {
     if (hours) setRows(hours);
   }, [hours]);
 
-  if (isLoading || hoursLoading) return <Spinner label="Chargement des accès…" />;
-  if (!form) return <Notice title="Accès indisponibles">Configuration introuvable.</Notice>;
+  if (isLoading || hoursLoading) return <Spinner label={t("Chargement des accès…")} />;
+  if (!form) return <Notice title={t("Accès indisponibles")}>{t("Configuration introuvable.")}</Notice>;
 
   const savePolicy = async () => {
     setBusy(true);
@@ -46,7 +46,7 @@ export function AccessSettingsPage() {
     try {
       await api.booking.updateAccessPolicy(museumId, form);
       await refetch();
-      setNotice("Les modalités d'accès ont été enregistrées.");
+      setNotice(t("Les modalités d'accès ont été enregistrées."));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Enregistrement impossible.");
     } finally {
@@ -67,7 +67,7 @@ export function AccessSettingsPage() {
         });
       }
       await refetchHours();
-      setNotice("Les horaires ont été enregistrés.");
+      setNotice(t("Les horaires ont été enregistrés."));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Enregistrement des horaires impossible.");
     } finally {
@@ -95,8 +95,8 @@ export function AccessSettingsPage() {
         ) : null}
       </div>
 
-      {notice ? <Notice kind="success" title="Enregistré">{notice}</Notice> : null}
-      {error ? <Notice title="Action impossible">{error}</Notice> : null}
+      {notice ? <Notice kind="success" title={t("Enregistré")}>{notice}</Notice> : null}
+      {error ? <Notice title={t("Action impossible")}>{error}</Notice> : null}
 
       <section className="card p-5 md:p-6">
         <h2 className="text-sm font-semibold">{t("Modes de visite")}</h2>
@@ -184,7 +184,7 @@ export function AccessSettingsPage() {
                       )
                     }
                   />
-                  Fermé
+                  {t("Fermé")}
                 </label>
                 <input
                   type="time"

@@ -77,7 +77,7 @@ class VisualSearchIntegrationTests(TestCase):
     def test_multi_crop_index_and_rotated_query(self):
         media = self._upload(_pattern(3))
         self.assertIsNotNone(media.embedding)
-        self.assertEqual(media.visual_entries.count(), 6)
+        self.assertEqual(media.visual_entries.count(), 12)
 
         from apps.tariku.vision import search_visual
 
@@ -87,11 +87,11 @@ class VisualSearchIntegrationTests(TestCase):
         top = payload["results"][0]
         self.assertEqual(top["artwork"].id, self.artwork.id)
         self.assertIn(top["match_type"], {"exact", "similar"})
-        self.assertIn(top["verification"]["method"], {"phash", "clip_global"})
+        self.assertIn(top["verification"]["method"], {"phash", "clip_global", "clip_rgb_gray", "clip_rgb_legacy"})
 
     def test_partial_crop_is_recognized(self):
         media = self._upload(_pattern(4))
-        self.assertEqual(media.visual_entries.count(), 6)
+        self.assertEqual(media.visual_entries.count(), 12)
 
         from apps.tariku.vision import search_visual
 

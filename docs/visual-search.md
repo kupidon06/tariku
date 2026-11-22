@@ -52,7 +52,7 @@ docker compose exec tariku-api python manage.py index_visual --force
 ## 3. Recherche
 
 ```http
-POST /api/v1/tariku/public/artworks/visual-search/
+POST /api/v1/public/artworks/visual-search/
 Content-Type: multipart/form-data
 ```
 
@@ -108,7 +108,14 @@ benchmark doit être relancé sur un catalogue plus large.
 ```text
 TARIKU_VISION_URL=http://127.0.0.1:8010
 TARIKU_VISION_MODEL_VERSION=clip-vit-b32-v1
-TARIKU_VISUAL_MIN_SCORE=0.80
+TARIKU_VISUAL_MIN_SCORE=0.84
+TARIKU_VISUAL_GRAY_MIN_SCORE=0.82
+TARIKU_VISUAL_COLOR_WEIGHT=0.25
+TARIKU_VISUAL_ORB_ENABLED=1
+TARIKU_VISUAL_ORB_REQUIRED=1
+TARIKU_VISUAL_ORB_MIN_MATCHES=14
+TARIKU_VISUAL_ORB_MIN_INLIERS=8
+TARIKU_VISUAL_ORB_MIN_INLIER_RATIO=0.01
 TARIKU_VISUAL_AMBIGUITY_MARGIN=0.02
 TARIKU_VISUAL_MAX_BYTES=20971520
 ```

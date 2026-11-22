@@ -4,6 +4,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Notice, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
 interface PublicMuseumValue {
   slug: string;
@@ -24,6 +25,7 @@ function isMuseumSubdomainHost(hostname: string): boolean {
 
 export function PublicMuseumProvider({ children }: { children: ReactNode }) {
   const location = useLocation();
+  const { t } = useI18n();
   const routeMatch = location.pathname.match(/^\/m\/([^/]+)/);
   const routeSlug = routeMatch ? decodeURIComponent(routeMatch[1]) : "";
   const isSubdomain = !routeSlug && isMuseumSubdomainHost(window.location.hostname);
@@ -40,16 +42,16 @@ export function PublicMuseumProvider({ children }: { children: ReactNode }) {
   const basePath = routeSlug ? `/m/${routeSlug}` : "";
 
   if (isSubdomain && isLoading) {
-    return <Spinner label="Identification du musée…" />;
+    return <Spinner label={t("Identification du musée…")} />;
   }
   if (isSubdomain && isError) {
     return (
       <div className="grid min-h-screen place-items-center bg-surface-soft p-6">
         <div className="w-full max-w-md">
-          <Notice title="Musée introuvable">
+          <Notice title={t("Musée introuvable")}>
             {error instanceof Error
               ? error.message
-              : "Le sous-domaine ne correspond à aucun musée actif."}
+              : t("Le sous-domaine ne correspond à aucun musée actif.")}
           </Notice>
         </div>
       </div>

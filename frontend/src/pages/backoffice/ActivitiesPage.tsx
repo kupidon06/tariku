@@ -5,6 +5,7 @@ import { EmptyState, Field, Modal, Notice, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useActivities } from "@/lib/hooks";
 import { useI18n } from "@/lib/i18n";
+import { useConfirm } from "@/components/ConfirmDialog";
 import type { Activity } from "@/lib/types";
 import { formatDateTime, formatMoney } from "@/public/publicUtils";
 
@@ -22,6 +23,7 @@ export function ActivitiesPage() {
   const { museumId = "" } = useParams();
   const { data, isLoading, isError, error, refetch } = useActivities(museumId);
   const { t } = useI18n();
+  const { confirm } = useConfirm();
   const [createOpen, setCreateOpen] = useState(false);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [sessionFor, setSessionFor] = useState<Activity | null>(null);
@@ -105,7 +107,15 @@ export function ActivitiesPage() {
   };
 
   const removeActivity = async (activity: Activity) => {
-    if (!window.confirm(`${t("Supprimer")} ${activity.title} ?`)) return;
+    if (
+      !(await confirm({
+        message: `${t("Supprimer")} ${activity.title} ?`,
+        destructive: true,
+        confirmLabel: t("Supprimer"),
+      }))
+    ) {
+      return;
+    }
     setBusy(true);
     setActionError(null);
     try {
@@ -178,7 +188,15 @@ export function ActivitiesPage() {
   };
 
   const removeSession = async (sessionId: string) => {
-    if (!window.confirm(t("Supprimer cette session ?"))) return;
+    if (
+      !(await confirm({
+        message: t("Supprimer cette session ?"),
+        destructive: true,
+        confirmLabel: t("Supprimer"),
+      }))
+    ) {
+      return;
+    }
     setBusy(true);
     setActionError(null);
     try {

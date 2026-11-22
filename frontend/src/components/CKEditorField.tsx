@@ -1,5 +1,16 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useI18n } from "@/lib/i18n";
 import { CKEditor } from "@ckeditor/ckeditor5-react";
+import {
+  AlertCircle,
+  Languages,
+  Loader2,
+  ShieldCheck,
+  Sparkles,
+  Wand2,
+  X,
+} from "lucide-react";
 import {
   ClassicEditor,
   Essentials,
@@ -139,21 +150,112 @@ export function insertMediaIntoEditor(editor: any, media: ArtworkMedia) {
   });
 }
 
+export type AIRewriteAction = "reformulate" | "fix" | "translate";
+
+export interface AIRewriteRequest {
+  text: string;
+  action: AIRewriteAction;
+  language?: "fr" | "en" | "ru";
+}
+
+interface AIMenuState {
+  x: number;
+  y: number;
+  text: string;
+  start: any;
+  end: any;
+}
+
+function aiMenuPreview(value: string) {
+  const clean = value.replace(/\s+/g, " ").trim();
+  return clean.length > 110 ? `${clean.slice(0, 110)}…` : clean;
+}
+
 export function CKEditorField({
   value,
   onChange,
   onUpload,
   onReady,
   uploadEnabled,
+  onAIRewrite,
 }: {
   value: string;
   onChange: (value: string) => void;
   onUpload: (file: File) => Promise<ArtworkMedia>;
   onReady?: (editor: any) => void;
   uploadEnabled: boolean;
+  onAIRewrite?: (payload: AIRewriteRequest) => Promise<string>;
 }) {
+  const { t } = useI18n();
   const uploadRef = useRef(onUpload);
   uploadRef.current = onUpload;
+  const aiRewriteRef = useRef(onAIRewrite);
+  aiRewriteRef.current = onAIRewrite;
+  const aiEditorRef = useRef<any>(null);
+  const [aiMenu, setAiMenu] = useState<AIMenuState | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!aiMenu) return;
+    const handleOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest?.("[data-ai-menu]")) return;
+      if (aiBusy) return;
+      setAiMenu(null);
+      setAiError(null);
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !aiBusy) {
+        setAiMenu(null);
+        setAiError(null);
+      }
+    };
+    window.addEventListener("mousedown", handleOutside);
+    window.addEventListener("keydown", handleKey);
+    return () => {
+      window.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("keydown", handleKey);
+    };
+  }, [aiMenu, aiBusy]);
+
+  const runAIAction = async (
+    action: "reformulate" | "fix" | "translate-en" | "translate-ru",
+  ) => {
+    if (!aiMenu || aiBusy || !aiRewriteRef.current) return;
+    setAiBusy(true);
+    setAiError(null);
+    try {
+      const isTranslate = action.startsWith("translate");
+      const rewritten = await aiRewriteRef.current({
+        text: aiMenu.text,
+        action: isTranslate ? "translate" : (action as AIRewriteAction),
+        language:
+          action === "translate-en"
+            ? "en"
+            : action === "translate-ru"
+              ? "ru"
+              : undefined,
+      });
+      if (!rewritten.trim()) throw new Error("La reformulation est vide.");
+      const editor = aiEditorRef.current;
+      if (!editor) throw new Error("Éditeur indisponible.");
+      editor.model.change((writer: any) => {
+        writer.setSelection(
+          editor.model.createRange(aiMenu.start, aiMenu.end),
+        );
+      });
+      editor.execute("insertText", { text: rewritten });
+      editor.editing.view.focus();
+      setAiMenu(null);
+    } catch (reason) {
+      setAiError(
+        reason instanceof Error ? reason.message : "Reformulation impossible.",
+      );
+    } finally {
+      setAiBusy(false);
+    }
+  };
   const toolbar = [
     "undo",
     "redo",
@@ -190,6 +292,7 @@ export function CKEditorField({
   ];
 
   return (
+    <>
     <div className="ckeditor-shell overflow-hidden rounded-xl border border-line">
       <CKEditor
         key={uploadEnabled ? "ready" : "new"}
@@ -284,10 +387,130 @@ export function CKEditorField({
               editor.on("destroy", () => root.removeEventListener("paste", handlePaste, true));
             }
           }
+          // CKEditor affiche par défaut ses avertissements avec window.alert.
+          // On neutralise ce comportement natif : les erreurs restent dans la console.
+          const notification = editor.plugins.get("Notification") as any;
+          if (notification?.off && notification?.on) {
+            notification.off("show:warning");
+            notification.on("show:warning", (_event: any, data: any) => {
+              console.warn("[CKEditor]", data?.message || "Avertissement éditeur");
+            });
+          }
+
+          const aiRoot = (editor.editing.view as any).getDomRoot?.() as HTMLElement | null;
+          if (aiRoot && aiRewriteRef.current) {
+            const handleContextMenu = (event: MouseEvent) => {
+              const selected = window.getSelection()?.toString().trim() ?? "";
+              if (!selected) return;
+              const range = editor.model.document.selection.getFirstRange();
+              if (!range || range.isCollapsed) return;
+              event.preventDefault();
+              event.stopPropagation();
+              aiEditorRef.current = editor;
+              setAiError(null);
+              setAiMenu({
+                x: event.clientX,
+                y: event.clientY,
+                text: selected,
+                start: range.start,
+                end: range.end,
+              });
+            };
+            aiRoot.addEventListener("contextmenu", handleContextMenu);
+            editor.on("destroy", () =>
+              aiRoot.removeEventListener("contextmenu", handleContextMenu),
+            );
+          }
           onReady?.(editor);
         }}
         onChange={(_event, editor) => onChange(editor.getData())}
       />
     </div>
+    {aiMenu && onAIRewrite
+      ? createPortal(
+          <div
+            data-ai-menu
+            className="fixed z-[140] w-[260px] rounded-xl border border-line bg-surface p-1.5 shadow-2xl"
+            style={{
+              left: Math.max(8, Math.min(aiMenu.x, window.innerWidth - 276)),
+              top: Math.max(8, Math.min(aiMenu.y, window.innerHeight - 260)),
+            }}
+            onMouseDown={(event) => event.stopPropagation()}
+            onContextMenu={(event) => event.preventDefault()}
+          >
+            <div className="flex items-start justify-between gap-2 px-2 py-1.5">
+              <div className="min-w-0">
+                <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-ink-muted">
+                  <Sparkles className="h-3 w-3" /> {t("Assistant IA")}
+                </p>
+                <p className="mt-0.5 truncate text-[10px] text-ink-muted">
+                  {aiMenuPreview(aiMenu.text)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setAiMenu(null);
+                  setAiError(null);
+                }}
+                disabled={aiBusy}
+                className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink disabled:opacity-40"
+                aria-label={t("Fermer le menu IA")}
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+
+            <div className="space-y-0.5">
+              <button
+                type="button"
+                onClick={() => void runAIAction("reformulate")}
+                disabled={aiBusy}
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[11px] font-medium text-ink transition hover:bg-surface-muted disabled:opacity-50"
+              >
+                <Wand2 className="h-3.5 w-3.5" /> {t("Reformuler")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void runAIAction("fix")}
+                disabled={aiBusy}
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[11px] font-medium text-ink transition hover:bg-surface-muted disabled:opacity-50"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" /> {t("Corriger")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void runAIAction("translate-en")}
+                disabled={aiBusy}
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[11px] font-medium text-ink transition hover:bg-surface-muted disabled:opacity-50"
+              >
+                <Languages className="h-3.5 w-3.5" /> {t("Traduire en anglais")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void runAIAction("translate-ru")}
+                disabled={aiBusy}
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[11px] font-medium text-ink transition hover:bg-surface-muted disabled:opacity-50"
+              >
+                <Languages className="h-3.5 w-3.5" /> {t("Traduire en russe")}
+              </button>
+            </div>
+
+            {aiBusy ? (
+              <p className="flex items-center gap-2 px-2 py-2 text-[10px] font-semibold text-ink-muted">
+                <Loader2 className="h-3 w-3 animate-spin" /> {t("Reformulation en cours…")}
+              </p>
+            ) : null}
+            {aiError ? (
+              <p className="mx-1 mt-1 flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2 py-1.5 text-[10px] text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+                <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
+                <span>{aiError}</span>
+              </p>
+            ) : null}
+          </div>,
+          document.body,
+        )
+      : null}
+    </>
   );
 }

@@ -7,9 +7,11 @@ import { api } from "@/lib/api";
 import { useCmsSiteForMuseum } from "@/lib/cms-hooks";
 import type { CMSRedirect } from "@/lib/cms-types";
 import { useI18n } from "@/lib/i18n";
+import { useConfirm } from "@/components/ConfirmDialog";
 
 export function CmsRoutesPage() {
   const { t } = useI18n();
+  const { confirm } = useConfirm();
   const { museumId = "" } = useParams();
   const { data: site, isLoading: siteLoading } = useCmsSiteForMuseum(museumId);
   const queryClient = useQueryClient();
@@ -56,7 +58,7 @@ export function CmsRoutesPage() {
   };
 
   const removeRedirect = async (redirect: CMSRedirect) => {
-    if (!window.confirm(t("Supprimer la redirection {{path}} ?", { path: redirect.from_path }))) return;
+    if (!(await confirm({ message: t("Supprimer la redirection {{path}} ?", { path: redirect.from_path }), destructive: true, confirmLabel: t("Supprimer") }))) return;
     setError(null);
     try {
       await api.cms.deleteRedirect(redirect.id);

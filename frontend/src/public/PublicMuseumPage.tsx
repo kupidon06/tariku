@@ -78,7 +78,7 @@ export function PublicMuseumPage() {
             <LanguageToggle />
             <Link to={paths.ar} className="btn-secondary">
               <Camera className="h-4 w-4" />
-              {t("Galerie immersive")}
+              {t("Reconnaissance AR")}
             </Link>
           </div>
         </div>

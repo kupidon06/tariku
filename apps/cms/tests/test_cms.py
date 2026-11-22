@@ -59,7 +59,7 @@ class CMSTestBase(APITestCase):
             "status": "DRAFT",
         }
         payload.update(overrides)
-        return self.client.post("/api/v1/tariku/cms/pages/", payload, format="json")
+        return self.client.post("/api/v1/cms/pages/", payload, format="json")
 
 
 class CMSPermissionAndIsolationTests(CMSTestBase):
@@ -67,11 +67,11 @@ class CMSPermissionAndIsolationTests(CMSTestBase):
         page = self.create_page().data
         self.client.force_authenticate(self.viewer)
         self.assertEqual(
-            self.client.get("/api/v1/tariku/cms/pages/").status_code, 200
+            self.client.get("/api/v1/cms/pages/").status_code, 200
         )
         self.assertEqual(
             self.client.post(
-                "/api/v1/tariku/cms/pages/",
+                "/api/v1/cms/pages/",
                 {
                     "site_id": str(self.site.id),
                     "name": "Interdite",
@@ -83,7 +83,7 @@ class CMSPermissionAndIsolationTests(CMSTestBase):
         )
         self.assertEqual(
             self.client.post(
-                f"/api/v1/tariku/cms/pages/{page['id']}/publish/", {}, format="json"
+                f"/api/v1/cms/pages/{page['id']}/publish/", {}, format="json"
             ).status_code,
             403,
         )
@@ -94,7 +94,7 @@ class CMSPermissionAndIsolationTests(CMSTestBase):
         self.assertEqual(created.status_code, 201, created.data)
         self.assertEqual(
             self.client.post(
-                f"/api/v1/tariku/cms/pages/{created.data['id']}/publish/",
+                f"/api/v1/cms/pages/{created.data['id']}/publish/",
                 {},
                 format="json",
             ).status_code,
@@ -104,10 +104,10 @@ class CMSPermissionAndIsolationTests(CMSTestBase):
     def test_curator_is_read_only(self):
         self.client.force_authenticate(self.curator)
         self.assertEqual(
-            self.client.get("/api/v1/tariku/cms/pages/").status_code, 200
+            self.client.get("/api/v1/cms/pages/").status_code, 200
         )
         denied = self.client.post(
-            "/api/v1/tariku/cms/pages/",
+            "/api/v1/cms/pages/",
             {
                 "site_id": str(self.site.id),
                 "name": "Interdite",
@@ -131,11 +131,11 @@ class CMSPermissionAndIsolationTests(CMSTestBase):
     def test_other_museum_cannot_see_site_or_page(self):
         page = self.create_page().data
         self.client.force_authenticate(self.other)
-        sites = self.client.get("/api/v1/tariku/cms/sites/").data
+        sites = self.client.get("/api/v1/cms/sites/").data
         self.assertEqual(sites["count"], 1)
         self.assertEqual(sites["results"][0]["id"], str(self.other_site.id))
         self.assertEqual(
-            self.client.get(f"/api/v1/tariku/cms/pages/{page['id']}/").status_code,
+            self.client.get(f"/api/v1/cms/pages/{page['id']}/").status_code,
             404,
         )
 
@@ -151,7 +151,7 @@ class CMSPageLifecycleTests(CMSTestBase):
         self.assertFalse(route.is_active)
 
         published = self.client.post(
-            f"/api/v1/tariku/cms/pages/{page['id']}/publish/", {}, format="json"
+            f"/api/v1/cms/pages/{page['id']}/publish/", {}, format="json"
         )
         self.assertEqual(published.status_code, 200, published.data)
         self.assertEqual(published.data["page"]["status"], "PUBLISHED")
@@ -163,20 +163,20 @@ class CMSPageLifecycleTests(CMSTestBase):
         )
         self.assertEqual(
             self.client.get(
-                f"/api/v1/tariku/cms/pages/{page['id']}/versions/"
+                f"/api/v1/cms/pages/{page['id']}/versions/"
             ).data.__len__(),
             1,
         )
 
         duplicated = self.client.post(
-            f"/api/v1/tariku/cms/pages/{page['id']}/duplicate/", {}, format="json"
+            f"/api/v1/cms/pages/{page['id']}/duplicate/", {}, format="json"
         )
         self.assertEqual(duplicated.status_code, 201, duplicated.data)
         self.assertEqual(duplicated.data["status"], "DRAFT")
         self.assertNotEqual(duplicated.data["slug"], page["slug"])
 
         unpublished = self.client.post(
-            f"/api/v1/tariku/cms/pages/{page['id']}/unpublish/", {}, format="json"
+            f"/api/v1/cms/pages/{page['id']}/unpublish/", {}, format="json"
         )
         self.assertEqual(unpublished.status_code, 200, unpublished.data)
         self.assertEqual(unpublished.data["status"], "DRAFT")
@@ -206,14 +206,14 @@ class CMSPageLifecycleTests(CMSTestBase):
     def test_autosave_and_save_version_conflict(self):
         page = self.create_page().data
         stale = self.client.post(
-            f"/api/v1/tariku/cms/pages/{page['id']}/autosave/",
+            f"/api/v1/cms/pages/{page['id']}/autosave/",
             {"version": 999, "project_data": {"pages": []}},
             format="json",
         )
         self.assertEqual(stale.status_code, 409, stale.data)
         self.assertEqual(stale.data["code"], "stale_version")
         stale_save = self.client.post(
-            f"/api/v1/tariku/cms/pages/{page['id']}/save/",
+            f"/api/v1/cms/pages/{page['id']}/save/",
             {"version": 999, "html": "<p>x</p>"},
             format="json",
         )
@@ -228,7 +228,7 @@ class CMSLibraryTests(CMSTestBase):
             "cover.png", buffer.getvalue(), content_type="image/png"
         )
         response = self.client.post(
-            "/api/v1/tariku/cms/assets/",
+            "/api/v1/cms/assets/",
             {"site_id": str(self.site.id), "file": upload, "title": "Cover"},
             format="multipart",
         )
@@ -242,7 +242,7 @@ class CMSLibraryTests(CMSTestBase):
 
     def test_block_template_menu_and_item(self):
         block = self.client.post(
-            "/api/v1/tariku/cms/blocks/",
+            "/api/v1/cms/blocks/",
             {
                 "site_id": str(self.site.id),
                 "name": "Hero musée",
@@ -256,7 +256,7 @@ class CMSLibraryTests(CMSTestBase):
         self.assertEqual(CMSBlock.objects.filter(site=self.site).count(), 1)
 
         template = self.client.post(
-            "/api/v1/tariku/cms/templates/",
+            "/api/v1/cms/templates/",
             {
                 "site_id": str(self.site.id),
                 "name": "Page exposition",
@@ -267,7 +267,7 @@ class CMSLibraryTests(CMSTestBase):
         self.assertEqual(template.status_code, 201, template.data)
 
         menu = self.client.post(
-            "/api/v1/tariku/cms/menus/",
+            "/api/v1/cms/menus/",
             {
                 "site_id": str(self.site.id),
                 "name": "Menu principal",
@@ -279,7 +279,7 @@ class CMSLibraryTests(CMSTestBase):
         menu_obj = CMSMenu.objects.get(pk=menu.data["id"])
 
         item = self.client.post(
-            "/api/v1/tariku/cms/menu-items/",
+            "/api/v1/cms/menu-items/",
             {
                 "menu": str(menu_obj.id),
                 "label": "Accueil",

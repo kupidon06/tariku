@@ -30,6 +30,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { useI18n } from "@/lib/i18n";
 import { UserMenu } from "@/components/UserMenu";
+import { AssistantAIWidget } from "@/components/AssistantAIWidget";
 import { cn } from "@/lib/cn";
 import { useMuseum } from "@/lib/hooks";
 
@@ -319,6 +320,8 @@ export function BackofficeLayout() {
           </main>
         </div>
       </div>
+
+      {museumId ? <AssistantAIWidget museumId={museumId} /> : null}
 
       {open ? (
         <div className="fixed inset-0 z-50 lg:hidden">

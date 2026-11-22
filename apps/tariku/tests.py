@@ -33,7 +33,7 @@ class MuseumRegistrationFlowTests(APITestCase):
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
 
         created = self.client.post(
-            "/api/v1/tariku/museums/",
+            "/api/v1/museums/",
             {
                 "name": "Musée des Arts",
                 "legal_name": "Association Musée des Arts",
@@ -55,7 +55,7 @@ class MuseumRegistrationFlowTests(APITestCase):
         self.assertEqual(Building.objects.filter(museum=museum).count(), 1)
         self.assertEqual(Floor.objects.filter(building__museum=museum).count(), 1)
 
-        listing = self.client.get("/api/v1/tariku/museums/?page_size=100")
+        listing = self.client.get("/api/v1/museums/?page_size=100")
         self.assertEqual(listing.status_code, 200, listing.data)
         self.assertEqual(listing.data["count"], 1)
 
@@ -64,7 +64,7 @@ class MuseumRegistrationFlowTests(APITestCase):
         self.assertEqual(me.data["memberships"][0]["museum"], "Musée des Arts")
         self.assertEqual(me.data["memberships"][0]["role"], "OWNER")
 
-        overview = self.client.get(f"/api/v1/tariku/museums/{museum.id}/overview/")
+        overview = self.client.get(f"/api/v1/museums/{museum.id}/overview/")
         self.assertEqual(overview.status_code, 200, overview.data)
         self.assertEqual(overview.data["counts"]["buildings"], 1)
         self.assertEqual(overview.data["counts"]["floors"], 1)
@@ -76,7 +76,7 @@ class MuseumRegistrationFlowTests(APITestCase):
         MuseumMember.objects.create(museum=museum, user=owner, role="OWNER")
 
         self.client.force_authenticate(other)
-        response = self.client.get(f"/api/v1/tariku/museums/{museum.id}/")
+        response = self.client.get(f"/api/v1/museums/{museum.id}/")
         self.assertEqual(response.status_code, 404)
 
 
@@ -98,14 +98,14 @@ class ArtworkCatalogTests(APITestCase):
 
     def test_artwork_category_image_analytics_and_public_tracking(self):
         category = self.client.post(
-            "/api/v1/tariku/collections/",
+            "/api/v1/collections/",
             {"museum_id": str(self.museum.id), "name": "Antiquités"},
             format="json",
         )
         self.assertEqual(category.status_code, 201, category.data)
 
         created = self.client.post(
-            "/api/v1/tariku/artworks/",
+            "/api/v1/artworks/",
             {
                 "museum_id": str(self.museum.id),
                 "title": "Masque rituel",
@@ -125,7 +125,7 @@ class ArtworkCatalogTests(APITestCase):
         self.assertEqual(artwork["status"], "PUBLISHED")
 
         upload = self.client.post(
-            f"/api/v1/tariku/artworks/{artwork['id']}/media/",
+            f"/api/v1/artworks/{artwork['id']}/media/",
             {"file": self.image, "caption": "Vue frontale"},
             format="multipart",
         )
@@ -136,7 +136,7 @@ class ArtworkCatalogTests(APITestCase):
         from django.core.files.uploadedfile import SimpleUploadedFile
 
         audio = self.client.post(
-            f"/api/v1/tariku/artworks/{artwork['id']}/media/",
+            f"/api/v1/artworks/{artwork['id']}/media/",
             {
                 "file": SimpleUploadedFile("narration.mp3", b"ID3-audio-test", content_type="audio/mpeg"),
                 "title": "Narration",
@@ -148,7 +148,7 @@ class ArtworkCatalogTests(APITestCase):
         self.assertFalse(audio.data["is_cover"])
 
         document = self.client.post(
-            f"/api/v1/tariku/artworks/{artwork['id']}/media/",
+            f"/api/v1/artworks/{artwork['id']}/media/",
             {
                 "file": SimpleUploadedFile("dossier.pdf", b"%PDF-test", content_type="application/pdf"),
                 "title": "Dossier de l'œuvre",
@@ -158,7 +158,7 @@ class ArtworkCatalogTests(APITestCase):
         self.assertEqual(document.status_code, 201, document.data)
         self.assertEqual(document.data["kind"], "DOCUMENT")
 
-        detail = self.client.get(f"/api/v1/tariku/artworks/{artwork['id']}/")
+        detail = self.client.get(f"/api/v1/artworks/{artwork['id']}/")
         self.assertEqual(detail.status_code, 200, detail.data)
         self.assertEqual(len(detail.data["media"]), 3)
         self.assertEqual(detail.data["content_blocks"][0]["type"], "text")
@@ -175,7 +175,7 @@ class ArtworkCatalogTests(APITestCase):
         buf = io.BytesIO()
         Image.new("RGB", (32, 24), (90, 70, 50)).save(buf, format="PNG")
         visual = self.client.post(
-            "/api/v1/tariku/public/artworks/visual-search/",
+            "/api/v1/public/artworks/visual-search/",
             {
                 "museum_slug": self.museum.slug,
                 "image": SimpleUploadedFile("query.png", buf.getvalue(), content_type="image/png"),
@@ -190,13 +190,13 @@ class ArtworkCatalogTests(APITestCase):
         self.assertGreaterEqual(visual.data["results"][0]["visual_score"], 0.72)
 
         public_museum = self.client.get(
-            f"/api/v1/tariku/public/museums/{self.museum.slug}/"
+            f"/api/v1/public/museums/{self.museum.slug}/"
         )
         self.assertEqual(public_museum.status_code, 200, public_museum.data)
         self.assertEqual(public_museum.data["name"], "Musée Test")
 
         public_artworks = self.client.get(
-            f"/api/v1/tariku/public/museums/{self.museum.slug}/artworks/"
+            f"/api/v1/public/museums/{self.museum.slug}/artworks/"
         )
         self.assertEqual(public_artworks.status_code, 200, public_artworks.data)
         self.assertEqual(len(public_artworks.data), 1)
@@ -205,7 +205,7 @@ class ArtworkCatalogTests(APITestCase):
 
         media_ids = [item["id"] for item in detail.data["media"]]
         reordered = self.client.post(
-            f"/api/v1/tariku/artworks/{artwork['id']}/media/reorder/",
+            f"/api/v1/artworks/{artwork['id']}/media/reorder/",
             {"media_ids": list(reversed(media_ids))},
             format="json",
         )
@@ -213,20 +213,20 @@ class ArtworkCatalogTests(APITestCase):
         self.assertEqual([item["id"] for item in reordered.data], list(reversed(media_ids)))
 
         public = self.client.get(
-            f"/api/v1/tariku/public/artworks/{self.museum.slug}/{artwork['slug']}/"
+            f"/api/v1/public/artworks/{self.museum.slug}/{artwork['slug']}/"
         )
         self.assertEqual(public.status_code, 200, public.data)
 
         for session in ("session-a", "session-b"):
             event = self.client.post(
-                f"/api/v1/tariku/public/artworks/{self.museum.slug}/{artwork['slug']}/view/",
+                f"/api/v1/public/artworks/{self.museum.slug}/{artwork['slug']}/view/",
                 {"session_key": session, "source": "test"},
                 format="json",
             )
             self.assertEqual(event.status_code, 202, event.data)
 
         media_event = self.client.post(
-            f"/api/v1/tariku/public/artworks/{self.museum.slug}/{artwork['slug']}/view/",
+            f"/api/v1/public/artworks/{self.museum.slug}/{artwork['slug']}/view/",
             {
                 "session_key": "session-a",
                 "source": "test-media",
@@ -239,13 +239,13 @@ class ArtworkCatalogTests(APITestCase):
         self.assertEqual(media_event.data["event"], "MEDIA")
 
         forged_scan = self.client.post(
-            f"/api/v1/tariku/public/artworks/{self.museum.slug}/{artwork['slug']}/view/",
+            f"/api/v1/public/artworks/{self.museum.slug}/{artwork['slug']}/view/",
             {"session_key": "forged", "event": "SCAN"},
             format="json",
         )
         self.assertEqual(forged_scan.status_code, 400)
 
-        analytics = self.client.get(f"/api/v1/tariku/artworks/{artwork['id']}/analytics/")
+        analytics = self.client.get(f"/api/v1/artworks/{artwork['id']}/analytics/")
         self.assertEqual(analytics.status_code, 200, analytics.data)
         self.assertEqual(analytics.data["total_views"], 2)
         self.assertEqual(analytics.data["total_scans"], 1)
@@ -260,7 +260,7 @@ class ArtworkCatalogTests(APITestCase):
         self.assertIsNotNone(analytics.data["last_event_at"])
 
         listing = self.client.get(
-            f"/api/v1/tariku/artworks/?museum={self.museum.id}&search=Masque"
+            f"/api/v1/artworks/?museum={self.museum.id}&search=Masque"
         )
         self.assertEqual(listing.status_code, 200, listing.data)
         self.assertEqual(listing.data["count"], 1)
@@ -278,28 +278,28 @@ class ArtworkPermissionTests(APITestCase):
 
     def test_viewer_cannot_create_update_delete_or_index(self):
         create = self.client.post(
-            "/api/v1/tariku/artworks/",
+            "/api/v1/artworks/",
             {"museum_id": str(self.museum.id), "title": "Interdite"},
             format="json",
         )
         self.assertEqual(create.status_code, 403)
         update = self.client.patch(
-            f"/api/v1/tariku/artworks/{self.artwork.id}/",
+            f"/api/v1/artworks/{self.artwork.id}/",
             {"title": "Modifiée"},
             format="json",
         )
         self.assertEqual(update.status_code, 403)
-        delete = self.client.delete(f"/api/v1/tariku/artworks/{self.artwork.id}/")
+        delete = self.client.delete(f"/api/v1/artworks/{self.artwork.id}/")
         self.assertEqual(delete.status_code, 403)
         index = self.client.post(
-            f"/api/v1/tariku/artworks/{self.artwork.id}/index-visual/", {}, format="json"
+            f"/api/v1/artworks/{self.artwork.id}/index-visual/", {}, format="json"
         )
         self.assertEqual(index.status_code, 403)
 
     def test_owner_can_reindex_visual_media(self):
         self.client.force_authenticate(self.owner)
         response = self.client.post(
-            f"/api/v1/tariku/artworks/{self.artwork.id}/index-visual/", {}, format="json"
+            f"/api/v1/artworks/{self.artwork.id}/index-visual/", {}, format="json"
         )
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(response.data["indexed"], 0)
@@ -333,7 +333,7 @@ class VisualIndexAutomationTests(APITestCase):
 
     def test_media_add_update_and_delete_keep_visual_index_coherent(self):
         upload = self.client.post(
-            f"/api/v1/tariku/artworks/{self.artwork.id}/media/",
+            f"/api/v1/artworks/{self.artwork.id}/media/",
             {"file": self.first_image},
             format="multipart",
         )
@@ -342,7 +342,7 @@ class VisualIndexAutomationTests(APITestCase):
         old_embedding = ArtworkMedia.objects.get(pk=upload.data["id"]).embedding
 
         updated = self.client.patch(
-            f"/api/v1/tariku/artworks/{self.artwork.id}/media/{upload.data['id']}/",
+            f"/api/v1/artworks/{self.artwork.id}/media/{upload.data['id']}/",
             {"file": self._image((20, 180, 90))},
             format="multipart",
         )
@@ -352,7 +352,7 @@ class VisualIndexAutomationTests(APITestCase):
         self.assertNotEqual(old_embedding, new_embedding)
 
         deleted = self.client.delete(
-            f"/api/v1/tariku/artworks/{self.artwork.id}/media/{upload.data['id']}/"
+            f"/api/v1/artworks/{self.artwork.id}/media/{upload.data['id']}/"
         )
         self.assertEqual(deleted.status_code, 204)
         self.assertFalse(ArtworkMedia.objects.filter(pk=upload.data["id"]).exists())
@@ -400,7 +400,7 @@ class RbacInvitationTests(APITestCase):
 
     def _invite(self, email="invite@example.com", role="EDITOR"):
         return self.client.post(
-            f"/api/v1/tariku/museums/{self.museum.id}/invitations/",
+            f"/api/v1/museums/{self.museum.id}/invitations/",
             {"email": email, "role": role},
             format="json",
         )
@@ -412,12 +412,12 @@ class RbacInvitationTests(APITestCase):
 
     def test_owner_can_list_team_and_roles(self):
         members = self.client.get(
-            f"/api/v1/tariku/museums/{self.museum.id}/members/"
+            f"/api/v1/museums/{self.museum.id}/members/"
         )
         self.assertEqual(members.status_code, 200)
         self.assertEqual(len(members.data), 4)
         self.assertTrue(any(item["is_owner"] for item in members.data))
-        roles = self.client.get(f"/api/v1/tariku/museums/{self.museum.id}/roles/")
+        roles = self.client.get(f"/api/v1/museums/{self.museum.id}/roles/")
         self.assertEqual(roles.status_code, 200)
         self.assertEqual(len(roles.data["roles"]), 6)
         self.assertTrue(roles.data["can_manage"])
@@ -426,13 +426,13 @@ class RbacInvitationTests(APITestCase):
     def test_viewer_can_view_team_but_cannot_invite(self):
         self.client.force_authenticate(self.viewer)
         members = self.client.get(
-            f"/api/v1/tariku/museums/{self.museum.id}/members/"
+            f"/api/v1/museums/{self.museum.id}/members/"
         )
         self.assertEqual(members.status_code, 200)
         invitation = self._invite()
         self.assertEqual(invitation.status_code, 403)
         listing = self.client.get(
-            f"/api/v1/tariku/museums/{self.museum.id}/invitations/"
+            f"/api/v1/museums/{self.museum.id}/invitations/"
         )
         self.assertEqual(listing.status_code, 403)
 
@@ -449,14 +449,14 @@ class RbacInvitationTests(APITestCase):
         self.assertTrue(response.data["accept_url"])
         token = self._token_from_response(response)
 
-        preview = self.client.get(f"/api/v1/tariku/public/invitations/{token}/")
+        preview = self.client.get(f"/api/v1/public/invitations/{token}/")
         self.assertEqual(preview.status_code, 200)
         self.assertTrue(preview.data["valid"])
         self.assertFalse(preview.data["existing_user"])
 
         self.client.force_authenticate(None)
         accepted = self.client.post(
-            f"/api/v1/tariku/public/invitations/{token}/accept/",
+            f"/api/v1/public/invitations/{token}/accept/",
             {"password": "MotDePasse!2026", "display_name": "Nouveau Curateur"},
             format="json",
         )
@@ -474,10 +474,10 @@ class RbacInvitationTests(APITestCase):
         response = self._invite("existing@example.com", "EDITOR")
         token = self._token_from_response(response)
         self.client.force_authenticate(None)
-        preview = self.client.get(f"/api/v1/tariku/public/invitations/{token}/")
+        preview = self.client.get(f"/api/v1/public/invitations/{token}/")
         self.assertTrue(preview.data["existing_user"])
         refused = self.client.post(
-            f"/api/v1/tariku/public/invitations/{token}/accept/",
+            f"/api/v1/public/invitations/{token}/accept/",
             {"password": "MotDePasse!2026"},
             format="json",
         )
@@ -486,7 +486,7 @@ class RbacInvitationTests(APITestCase):
         existing = User.objects.get(email="existing@example.com")
         self.client.force_authenticate(existing)
         accepted = self.client.post(
-            f"/api/v1/tariku/public/invitations/{token}/accept/",
+            f"/api/v1/public/invitations/{token}/accept/",
             {},
             format="json",
         )
@@ -500,7 +500,7 @@ class RbacInvitationTests(APITestCase):
         token = self._token_from_response(response)
         self.client.force_authenticate(self.outsider)
         refused = self.client.post(
-            f"/api/v1/tariku/public/invitations/{token}/accept/",
+            f"/api/v1/public/invitations/{token}/accept/",
             {},
             format="json",
         )
@@ -518,14 +518,14 @@ class RbacInvitationTests(APITestCase):
         response = self._invite("revoked@example.com", "VIEWER")
         invitation_id = response.data["id"]
         revoked = self.client.post(
-            f"/api/v1/tariku/museums/{self.museum.id}/invitations/{invitation_id}/revoke/",
+            f"/api/v1/museums/{self.museum.id}/invitations/{invitation_id}/revoke/",
             {},
             format="json",
         )
         self.assertEqual(revoked.status_code, 200)
         self.assertEqual(revoked.data["status"], "REVOKED")
         token = self._token_from_response(response)
-        preview = self.client.get(f"/api/v1/tariku/public/invitations/{token}/")
+        preview = self.client.get(f"/api/v1/public/invitations/{token}/")
         self.assertFalse(preview.data["valid"])
 
         expired_response = self._invite("expired@example.com", "VIEWER")
@@ -537,12 +537,12 @@ class RbacInvitationTests(APITestCase):
         invitation.save(update_fields=["expires_at", "updated_at"])
         expired_token = self._token_from_response(expired_response)
         preview = self.client.get(
-            f"/api/v1/tariku/public/invitations/{expired_token}/"
+            f"/api/v1/public/invitations/{expired_token}/"
         )
         self.assertEqual(preview.data["status"], "EXPIRED")
         self.client.force_authenticate(None)
         refused = self.client.post(
-            f"/api/v1/tariku/public/invitations/{expired_token}/accept/",
+            f"/api/v1/public/invitations/{expired_token}/accept/",
             {"password": "MotDePasse!2026"},
             format="json",
         )
@@ -551,13 +551,13 @@ class RbacInvitationTests(APITestCase):
     def test_owner_is_protected_and_admin_cannot_manage_admins(self):
         self.client.force_authenticate(self.admin)
         change_owner = self.client.patch(
-            f"/api/v1/tariku/museums/{self.museum.id}/members/{self.owner_member.id}/",
+            f"/api/v1/museums/{self.museum.id}/members/{self.owner_member.id}/",
             {"role": "VIEWER"},
             format="json",
         )
         self.assertEqual(change_owner.status_code, 400)
         remove_owner = self.client.delete(
-            f"/api/v1/tariku/museums/{self.museum.id}/members/{self.owner_member.id}/"
+            f"/api/v1/museums/{self.museum.id}/members/{self.owner_member.id}/"
         )
         self.assertEqual(remove_owner.status_code, 400)
 
@@ -566,7 +566,7 @@ class RbacInvitationTests(APITestCase):
             museum=self.museum, user=other_admin, role="ADMIN"
         )
         change_admin = self.client.patch(
-            f"/api/v1/tariku/museums/{self.museum.id}/members/"
+            f"/api/v1/museums/{self.museum.id}/members/"
             f"{MuseumMember.objects.get(museum=self.museum, user=other_admin).id}/",
             {"role": "VIEWER"},
             format="json",
@@ -575,7 +575,7 @@ class RbacInvitationTests(APITestCase):
 
     def test_owner_can_change_roles_but_cannot_assign_owner(self):
         response = self.client.patch(
-            f"/api/v1/tariku/museums/{self.museum.id}/members/{self.editor_member.id}/",
+            f"/api/v1/museums/{self.museum.id}/members/{self.editor_member.id}/",
             {"role": "CURATOR"},
             format="json",
         )
@@ -584,7 +584,7 @@ class RbacInvitationTests(APITestCase):
         self.assertEqual(self.editor_member.role, "CURATOR")
 
         forbidden = self.client.patch(
-            f"/api/v1/tariku/museums/{self.museum.id}/members/{self.admin_member.id}/",
+            f"/api/v1/museums/{self.museum.id}/members/{self.admin_member.id}/",
             {"role": "OWNER"},
             format="json",
         )
@@ -593,16 +593,16 @@ class RbacInvitationTests(APITestCase):
     def test_museum_isolation_for_team_endpoints(self):
         self.client.force_authenticate(self.outsider)
         members = self.client.get(
-            f"/api/v1/tariku/museums/{self.museum.id}/members/"
+            f"/api/v1/museums/{self.museum.id}/members/"
         )
         self.assertEqual(members.status_code, 404)
         invitations = self.client.get(
-            f"/api/v1/tariku/museums/{self.museum.id}/invitations/"
+            f"/api/v1/museums/{self.museum.id}/invitations/"
         )
         self.assertEqual(invitations.status_code, 404)
 
     def test_role_permissions_are_customizable_by_owner_only(self):
-        roles = self.client.get(f"/api/v1/tariku/museums/{self.museum.id}/roles/")
+        roles = self.client.get(f"/api/v1/museums/{self.museum.id}/roles/")
         editor_role = next(
             item for item in roles.data["roles"] if item["code"] == "EDITOR"
         )
@@ -610,7 +610,7 @@ class RbacInvitationTests(APITestCase):
             code for code in editor_role["permissions"] if code != "objects.delete"
         ]
         updated = self.client.put(
-            f"/api/v1/tariku/museums/{self.museum.id}/roles/EDITOR/permissions/",
+            f"/api/v1/museums/{self.museum.id}/roles/EDITOR/permissions/",
             {"permissions": permissions},
             format="json",
         )
@@ -621,7 +621,7 @@ class RbacInvitationTests(APITestCase):
 
         self.client.force_authenticate(self.admin)
         forbidden = self.client.put(
-            f"/api/v1/tariku/museums/{self.museum.id}/roles/EDITOR/permissions/",
+            f"/api/v1/museums/{self.museum.id}/roles/EDITOR/permissions/",
             {"permissions": permissions},
             format="json",
         )
@@ -629,7 +629,7 @@ class RbacInvitationTests(APITestCase):
 
         self.client.force_authenticate(self.owner)
         owner_role = self.client.put(
-            f"/api/v1/tariku/museums/{self.museum.id}/roles/OWNER/permissions/",
+            f"/api/v1/museums/{self.museum.id}/roles/OWNER/permissions/",
             {"permissions": []},
             format="json",
         )

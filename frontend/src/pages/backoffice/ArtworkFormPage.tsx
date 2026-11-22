@@ -3,18 +3,30 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, BarChart3, Loader2, Plus, Save, ScanSearch, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Field, Notice, Spinner } from "@/components/ui";
-import { CKEditorField, insertMediaIntoEditor } from "@/components/CKEditorField";
+import {
+  CKEditorField,
+  insertMediaIntoEditor,
+  type AIRewriteRequest,
+} from "@/components/CKEditorField";
 import { ArtworkMediaGallery } from "@/components/ArtworkMediaGallery";
 import { useArtwork, useCollections } from "@/lib/hooks";
 import { api } from "@/lib/api";
 import type { Artwork, ArtworkMedia, ArtworkStatus } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
+import { useConfirm } from "@/components/ConfirmDialog";
 
 const EMPTY = {
   title: "",
   collection_id: "",
+  short_description: "",
   description: "",
+  history: "",
+  origin: "",
+  period: "",
+  creator: "",
+  materials: "",
+  dimensions: "",
   status: "PUBLISHED" as ArtworkStatus,
 };
 
@@ -27,6 +39,7 @@ export function ArtworkFormPage() {
   const { data: collections } = useCollections(museumId);
   const editorRef = useRef<any>(null);
   const { t } = useI18n();
+  const { confirm } = useConfirm();
 
   const [form, setForm] = useState({ ...EMPTY });
   const [saving, setSaving] = useState(false);
@@ -43,7 +56,14 @@ export function ArtworkFormPage() {
     setForm({
       title: artwork.title,
       collection_id: artwork.collection_id ?? "",
+      short_description: artwork.short_description,
       description: artwork.description,
+      history: artwork.history,
+      origin: artwork.origin,
+      period: artwork.period,
+      creator: artwork.creator,
+      materials: artwork.materials,
+      dimensions: artwork.dimensions,
       status: artwork.status,
     });
   }, [artwork]);
@@ -72,7 +92,14 @@ export function ArtworkFormPage() {
       const payload = {
         title: form.title.trim(),
         collection_id: form.collection_id || null,
+        short_description: form.short_description,
         description: form.description,
+        history: form.history,
+        origin: form.origin,
+        period: form.period,
+        creator: form.creator,
+        materials: form.materials,
+        dimensions: form.dimensions,
         status: form.status,
       };
       if (isNew) {
@@ -112,6 +139,17 @@ export function ArtworkFormPage() {
     } finally {
       setCategoryBusy(false);
     }
+  };
+
+  const rewriteSelectedText = async (payload: AIRewriteRequest) => {
+    const response = await api.ai.rewriteText({
+      museum_id: museumId,
+      artwork_id: artworkId,
+      text: payload.text,
+      action: payload.action,
+      target_language: payload.language,
+    });
+    return response.text;
   };
 
   const uploadOne = async (file: File) => {
@@ -194,7 +232,16 @@ export function ArtworkFormPage() {
   };
 
   const removeMedia = async (mediaId: string) => {
-    if (!artworkId || !window.confirm(t("Supprimer ce média ?"))) return;
+    if (!artworkId) return;
+    if (
+      !(await confirm({
+        message: t("Supprimer ce média ?"),
+        destructive: true,
+        confirmLabel: t("Supprimer"),
+      }))
+    ) {
+      return;
+    }
     try {
       await api.artworks.removeMedia(artworkId, mediaId);
       updateArtworkCache((current) => {
@@ -214,7 +261,15 @@ export function ArtworkFormPage() {
 
   const removeArtwork = async () => {
     if (!artworkId || !artwork) return;
-    if (!window.confirm(`${t("Supprimer l'œuvre")} « ${artwork.title} » ?`)) return;
+    if (
+      !(await confirm({
+        message: `${t("Supprimer l'œuvre")} « ${artwork.title} » ?`,
+        destructive: true,
+        confirmLabel: t("Supprimer"),
+      }))
+    ) {
+      return;
+    }
     try {
       await api.artworks.remove(artworkId);
       await queryClient.invalidateQueries({ queryKey: ["artworks", museumId] });
@@ -276,14 +331,76 @@ export function ArtworkFormPage() {
                 />
               </Field>
             </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <Field label={t("Accroche")} hint={t("Résumé court affiché dans les listes.")}>
+                <input
+                  className="input"
+                  value={form.short_description}
+                  onChange={set("short_description")}
+                  maxLength={300}
+                  placeholder={t("Ex. Masque cérémoniel en bois sculpté")}
+                />
+              </Field>
+              <Field label={t("Créateur")}>
+                <input
+                  className="input"
+                  value={form.creator}
+                  onChange={set("creator")}
+                  placeholder={t("Artiste ou atelier, si connu")}
+                />
+              </Field>
+              <Field label={t("Période")}>
+                <input
+                  className="input"
+                  value={form.period}
+                  onChange={set("period")}
+                  placeholder={t("Ex. XIXe siècle")}
+                />
+              </Field>
+              <Field label={t("Matériaux")}>
+                <input
+                  className="input"
+                  value={form.materials}
+                  onChange={set("materials")}
+                  placeholder={t("Bois, pigments…")}
+                />
+              </Field>
+              <Field label={t("Dimensions")}>
+                <input
+                  className="input"
+                  value={form.dimensions}
+                  onChange={set("dimensions")}
+                  placeholder={t("H × L × P")}
+                />
+              </Field>
+              <Field label={t("Provenance")}>
+                <input
+                  className="input"
+                  value={form.origin}
+                  onChange={set("origin")}
+                  placeholder={t("Origine ou lieu de collecte")}
+                />
+              </Field>
+            </div>
+            <div className="mt-4">
+              <Field label={t("Contexte historique")}>
+                <textarea
+                  className="input min-h-[92px] resize-y"
+                  value={form.history}
+                  onChange={set("history")}
+                  placeholder={t("Contexte documenté, sources et précautions.")}
+                />
+              </Field>
+            </div>
           </section>
+
 
           <section className="card p-5 md:p-6">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold text-ink">{t("Description")}</h2>
                 <p className="mt-1 text-[11px] text-ink-muted">
-                  {t("Utilisez la barre d'outils, collez avec Ctrl+V ou glissez des fichiers dans l'éditeur.")}
+                  {t("Sélectionnez du texte puis clic droit pour le reformuler avec l'assistant IA.")}
                 </p>
               </div>
             </div>
@@ -296,6 +413,7 @@ export function ArtworkFormPage() {
                   editorRef.current = editor;
                 }}
                 uploadEnabled={!isNew}
+                onAIRewrite={rewriteSelectedText}
               />
             </div>
           </section>

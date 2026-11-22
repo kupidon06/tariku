@@ -4,6 +4,7 @@ import { Pencil, Plus, Ticket, Trash2 } from "lucide-react";
 import { EmptyState, Field, Modal, Notice, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { useTicketCategories, useTicketTypes } from "@/lib/hooks";
 import type { TicketType } from "@/lib/types";
 import { formatMoney } from "@/public/publicUtils";
@@ -21,6 +22,7 @@ export function TicketTypesPage() {
   const { museumId = "" } = useParams();
   const { data: ticketTypes, isLoading, isError, error, refetch } = useTicketTypes(museumId);
   const { t } = useI18n();
+  const { confirm, prompt } = useConfirm();
   const { data: categories, refetch: refetchCategories } = useTicketCategories(museumId);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<TicketType | null>(null);
@@ -88,7 +90,15 @@ export function TicketTypesPage() {
   };
 
   const removeTicket = async (ticket: TicketType) => {
-    if (!window.confirm(`Supprimer le billet « ${ticket.name} » ?`)) return;
+    if (
+      !(await confirm({
+        message: t("Supprimer le billet « {{name}} » ?", { name: ticket.name }),
+        destructive: true,
+        confirmLabel: t("Supprimer"),
+      }))
+    ) {
+      return;
+    }
     setActionError(null);
     setNotice(null);
     try {
@@ -127,8 +137,14 @@ export function TicketTypesPage() {
   };
 
   const editCategory = async (id: string, currentName: string) => {
-    const name = window.prompt("Nom de la catégorie", currentName);
-    if (!name || name.trim() === currentName) return;
+    const name = await prompt({
+      title: t("Modifier la catégorie"),
+      message: t("Nom de la catégorie"),
+      label: t("Nom"),
+      defaultValue: currentName,
+      required: true,
+    });
+    if (name === null || !name.trim() || name.trim() === currentName) return;
     setActionError(null);
     try {
       await api.booking.updateTicketCategory(id, { name: name.trim() });
@@ -140,7 +156,15 @@ export function TicketTypesPage() {
   };
 
   const removeCategory = async (id: string, name: string) => {
-    if (!window.confirm(`Supprimer la catégorie « ${name} » ?`)) return;
+    if (
+      !(await confirm({
+        message: t("Supprimer la catégorie « {{name}} » ?", { name }),
+        destructive: true,
+        confirmLabel: t("Supprimer"),
+      }))
+    ) {
+      return;
+    }
     setActionError(null);
     try {
       await api.booking.deleteTicketCategory(id);
@@ -158,8 +182,8 @@ export function TicketTypesPage() {
   if (isLoading) return <Spinner label={t("Chargement de la billetterie…")} />;
   if (isError) {
     return (
-      <Notice title="Billetterie indisponible">
-        {error instanceof Error ? error.message : "Impossible de charger les billets."}
+      <Notice title={t("Billetterie indisponible")}>
+        {error instanceof Error ? error.message : t("Impossible de charger les billets.")}
       </Notice>
     );
   }
@@ -209,7 +233,7 @@ export function TicketTypesPage() {
             <span>{t("Catégorie")}</span>
             <span>{t("Prix")}</span>
             <span>{t("Max / résa")}</span>
-            <span className="text-right">Actions</span>
+            <span className="text-right">{t("Actions")}</span>
           </div>
           <div className="divide-y divide-line">
             {ticketTypes.map((ticket) => (

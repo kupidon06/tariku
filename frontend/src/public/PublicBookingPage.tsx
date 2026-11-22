@@ -87,11 +87,11 @@ export function PublicBookingPage() {
 
           <div className="mt-5 grid gap-3 text-xs sm:grid-cols-2">
             <div className="rounded-xl bg-surface-soft p-3">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Date</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">{t("Date")}</p>
               <p className="mt-1 font-medium">{booking.slot_label || booking.activity_title || "—"}</p>
             </div>
             <div className="rounded-xl bg-surface-soft p-3">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Montant</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">{t("Montant")}</p>
               <p className="mt-1 font-medium">
                 {formatMoney(booking.total, booking.currency)}
                 {Number(booking.amount_due) > 0 ? (

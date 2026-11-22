@@ -3,7 +3,7 @@
 Endpoint utilisé par la page client AR et le backoffice :
 
 ```http
-POST /api/v1/tariku/public/artworks/visual-search/
+POST /api/v1/public/artworks/visual-search/
 Content-Type: multipart/form-data
 ```
 

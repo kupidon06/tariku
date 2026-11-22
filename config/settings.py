@@ -9,6 +9,14 @@ except ImportError:  # développement local sans dépendance Docker
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Charge les variables locales depuis .env (sans écraser l'environnement Docker).
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv(BASE_DIR / ".env", override=False)
+except ImportError:
+    pass
+
 SECRET_KEY = os.environ.get(
     "DJANGO_SECRET_KEY", "tariku-development-only-change-me-2026"
 )
@@ -154,17 +162,21 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 USE_X_FORWARDED_HOST = True
 
 # --- Intelligence artificielle -----------------------------------------
-AI_PROVIDER = os.environ.get("AI_PROVIDER", "opencode")
-OPENCODE_API_KEY = os.environ.get("OPENCODE_API_KEY", "")
-OPENCODE_BASE_URL = os.environ.get(
-    "OPENCODE_BASE_URL", "https://opencode.ai/inference/openai/v1"
-)
-OPENCODE_MODEL = os.environ.get("OPENCODE_MODEL", "kimi-k2.6")
-OPENCODE_VISION_MODEL = os.environ.get("OPENCODE_VISION_MODEL", "")
+# DeepSeek uniquement. Les appels sont faits exclusivement par le backend.
+DEEPSEEK_API_KEY = os.environ.get("DEEPSEEK_API_KEY", "").strip()
+DEEPSEEK_BASE_URL = os.environ.get(
+    "DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1"
+).strip()
+DEEPSEEK_MODEL = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat").strip()
+# DeepSeek est text-only. Ce champ reste vide tant qu'aucun modèle vision
+# compatible n'est explicitement configuré.
+DEEPSEEK_VISION_MODEL = os.environ.get("DEEPSEEK_VISION_MODEL", "").strip()
+
 AI_TIMEOUT = int(os.environ.get("AI_TIMEOUT", "60"))
-AI_MAX_TOKENS = int(os.environ.get("AI_MAX_TOKENS", "2200"))
+AI_MAX_TOKENS = int(os.environ.get("AI_MAX_TOKENS", "2400"))
 AI_DAILY_LIMIT = int(os.environ.get("AI_DAILY_LIMIT", "200"))
 AI_MAX_INPUT_CHARS = int(os.environ.get("AI_MAX_INPUT_CHARS", "14000"))
+AI_MAX_ARTWORKS_CONTEXT = int(os.environ.get("AI_MAX_ARTWORKS_CONTEXT", "30"))
 
 # --- Liens publics et invitations --------------------------------------
 TARIKU_PUBLIC_URL = os.environ.get(
@@ -199,7 +211,28 @@ TARIKU_VISION_MODEL_VERSION = os.environ.get(
     "TARIKU_VISION_MODEL_VERSION", "clip-vit-b32-v1"
 )
 TARIKU_VISION_TIMEOUT = int(os.environ.get("TARIKU_VISION_TIMEOUT", "15"))
-TARIKU_VISUAL_MIN_SCORE = float(os.environ.get("TARIKU_VISUAL_MIN_SCORE", "0.80"))
+TARIKU_VISUAL_MIN_SCORE = float(os.environ.get("TARIKU_VISUAL_MIN_SCORE", "0.84"))
+TARIKU_VISUAL_GRAY_MIN_SCORE = float(
+    os.environ.get("TARIKU_VISUAL_GRAY_MIN_SCORE", "0.82")
+)
+TARIKU_VISUAL_COLOR_WEIGHT = float(
+    os.environ.get("TARIKU_VISUAL_COLOR_WEIGHT", "0.25")
+)
+TARIKU_VISUAL_ORB_ENABLED = os.environ.get(
+    "TARIKU_VISUAL_ORB_ENABLED", "1"
+).lower() in ("1", "true", "yes", "on")
+TARIKU_VISUAL_ORB_REQUIRED = os.environ.get(
+    "TARIKU_VISUAL_ORB_REQUIRED", "1"
+).lower() in ("1", "true", "yes", "on")
+TARIKU_VISUAL_ORB_MIN_MATCHES = int(
+    os.environ.get("TARIKU_VISUAL_ORB_MIN_MATCHES", "14")
+)
+TARIKU_VISUAL_ORB_MIN_INLIERS = int(
+    os.environ.get("TARIKU_VISUAL_ORB_MIN_INLIERS", "8")
+)
+TARIKU_VISUAL_ORB_MIN_INLIER_RATIO = float(
+    os.environ.get("TARIKU_VISUAL_ORB_MIN_INLIER_RATIO", "0.01")
+)
 TARIKU_VISUAL_DEBUG_DIR = os.environ.get("TARIKU_VISUAL_DEBUG_DIR", "")
 TARIKU_VISUAL_MAX_BYTES = int(
     os.environ.get("TARIKU_VISUAL_MAX_BYTES", str(20 * 1024 * 1024))

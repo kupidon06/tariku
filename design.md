@@ -122,33 +122,33 @@ Permissions fines : `access.manage`, `hours.manage`, `capacity.manage`,
 ### Public
 
 ```text
-GET  /api/v1/tariku/public/museums/:slug/booking-info/
-GET  /api/v1/tariku/public/museums/:slug/availability/?date=
-POST /api/v1/tariku/public/museums/:slug/visit-requests/
-POST /api/v1/tariku/public/museums/:slug/bookings/
-GET  /api/v1/tariku/public/bookings/:reference/?token=
-POST /api/v1/tariku/public/bookings/:reference/cancel/
+GET  /api/v1/public/museums/:slug/booking-info/
+GET  /api/v1/public/museums/:slug/availability/?date=
+POST /api/v1/public/museums/:slug/visit-requests/
+POST /api/v1/public/museums/:slug/bookings/
+GET  /api/v1/public/bookings/:reference/?token=
+POST /api/v1/public/bookings/:reference/cancel/
 ```
 
 ### Staff
 
 ```text
-GET/PUT  /api/v1/tariku/access-policy/?museum=
-GET/PATCH /api/v1/tariku/opening-hours/
-GET/PATCH /api/v1/tariku/admission-slots/
-GET/POST /api/v1/tariku/visit-requests/
-POST     /api/v1/tariku/visit-requests/:id/approve/
-POST     /api/v1/tariku/visit-requests/:id/reject/
-POST     /api/v1/tariku/visit-requests/:id/convert-to-booking/
-GET/POST /api/v1/tariku/activities/
-GET/POST /api/v1/tariku/activity-sessions/
-GET/POST /api/v1/tariku/ticket-categories/
-GET/POST /api/v1/tariku/ticket-types/
-GET      /api/v1/tariku/bookings/
-POST     /api/v1/tariku/bookings/:id/mark-paid/
-POST     /api/v1/tariku/bookings/:id/cancel/
-POST     /api/v1/tariku/check-in/validate/
-GET      /api/v1/tariku/booking-dashboard/
+GET/PUT  /api/v1/access-policy/?museum=
+GET/PATCH /api/v1/opening-hours/
+GET/PATCH /api/v1/admission-slots/
+GET/POST /api/v1/visit-requests/
+POST     /api/v1/visit-requests/:id/approve/
+POST     /api/v1/visit-requests/:id/reject/
+POST     /api/v1/visit-requests/:id/convert-to-booking/
+GET/POST /api/v1/activities/
+GET/POST /api/v1/activity-sessions/
+GET/POST /api/v1/ticket-categories/
+GET/POST /api/v1/ticket-types/
+GET      /api/v1/bookings/
+POST     /api/v1/bookings/:id/mark-paid/
+POST     /api/v1/bookings/:id/cancel/
+POST     /api/v1/check-in/validate/
+GET      /api/v1/booking-dashboard/
 ```
 
 ## 8. Interfaces

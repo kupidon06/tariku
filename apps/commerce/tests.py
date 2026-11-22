@@ -47,7 +47,7 @@ class BookingFlowTests(TestCase):
 
     def test_ticket_booking_payment_and_single_checkin(self):
         response = self.client.post(
-            f"/api/v1/tariku/public/museums/{self.museum.slug}/bookings/",
+            f"/api/v1/public/museums/{self.museum.slug}/bookings/",
             {
                 "mode": "TICKET",
                 "slot_id": str(self.slot.id),
@@ -66,26 +66,26 @@ class BookingFlowTests(TestCase):
         ticket_code = response.data["booking"]["items"][0]["tickets"][0]["code"]
 
         public = self.client.get(
-            f"/api/v1/tariku/public/bookings/{reference}/?token={token}"
+            f"/api/v1/public/bookings/{reference}/?token={token}"
         )
         self.assertEqual(public.status_code, 200, public.data)
 
         self.client.force_authenticate(self.owner)
         booking = Booking.objects.get(reference=reference)
         paid = self.client.post(
-            f"/api/v1/tariku/bookings/{booking.id}/mark-paid/", {}, format="json"
+            f"/api/v1/bookings/{booking.id}/mark-paid/", {}, format="json"
         )
         self.assertEqual(paid.status_code, 200, paid.data)
         self.assertEqual(paid.data["status"], "CONFIRMED")
 
         first = self.client.post(
-            "/api/v1/tariku/check-in/validate/",
+            "/api/v1/check-in/validate/",
             {"museum": str(self.museum.id), "code": ticket_code},
             format="json",
         )
         self.assertEqual(first.status_code, 200, first.data)
         second = self.client.post(
-            "/api/v1/tariku/check-in/validate/",
+            "/api/v1/check-in/validate/",
             {"museum": str(self.museum.id), "code": ticket_code},
             format="json",
         )
@@ -93,7 +93,7 @@ class BookingFlowTests(TestCase):
 
     def test_capacity_cannot_be_exceeded(self):
         response = self.client.post(
-            f"/api/v1/tariku/public/museums/{self.museum.slug}/bookings/",
+            f"/api/v1/public/museums/{self.museum.slug}/bookings/",
             {
                 "mode": "TICKET",
                 "slot_id": str(self.slot.id),
@@ -109,7 +109,7 @@ class BookingFlowTests(TestCase):
 
     def test_visit_request_is_not_a_confirmed_booking(self):
         response = self.client.post(
-            f"/api/v1/tariku/public/museums/{self.museum.slug}/visit-requests/",
+            f"/api/v1/public/museums/{self.museum.slug}/visit-requests/",
             {
                 "kind": "APPOINTMENT",
                 "contact_name": "École",
@@ -127,7 +127,7 @@ class BookingFlowTests(TestCase):
 
         self.client.force_authenticate(self.owner)
         approved = self.client.post(
-            f"/api/v1/tariku/visit-requests/{visit_request.id}/approve/",
+            f"/api/v1/visit-requests/{visit_request.id}/approve/",
             {"note": "OK"},
             format="json",
         )
@@ -135,7 +135,7 @@ class BookingFlowTests(TestCase):
         self.assertEqual(approved.data["status"], "APPROVED")
 
         converted = self.client.post(
-            f"/api/v1/tariku/visit-requests/{visit_request.id}/convert-to-booking/",
+            f"/api/v1/visit-requests/{visit_request.id}/convert-to-booking/",
             {},
             format="json",
         )
@@ -156,5 +156,5 @@ class BookingFlowTests(TestCase):
             status=Booking.Status.CONFIRMED,
         )
         self.client.force_authenticate(other)
-        response = self.client.get(f"/api/v1/tariku/bookings/{booking.id}/")
+        response = self.client.get(f"/api/v1/bookings/{booking.id}/")
         self.assertEqual(response.status_code, 404)

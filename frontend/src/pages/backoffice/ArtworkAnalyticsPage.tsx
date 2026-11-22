@@ -74,9 +74,9 @@ export function ArtworkAnalyticsPage() {
             className="inline-flex items-center gap-2 text-[11px] font-semibold text-ink-muted hover:text-ink"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Toutes les œuvres
+            {t("Toutes les œuvres")}
           </Link>
-          <p className="eyebrow mt-4">Analytics</p>
+          <p className="eyebrow mt-4">{t("Analytics")}</p>
           <h1 className="display-title mt-2">{artwork.title}</h1>
           <p className="mt-1 text-xs text-ink-muted">
             {t("Scans AR, fiches ouvertes et engagement réels.")}
@@ -144,18 +144,27 @@ export function ArtworkAnalyticsPage() {
                 className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2"
               >
                 <span className="text-[9px] font-semibold text-ink-muted opacity-0 transition group-hover:opacity-100">
-                  {day.scans} scan(s) · {day.views} fiche(s)
+                  {t("{{scans}} scan(s) · {{views}} fiche(s)", {
+                    scans: day.scans,
+                    views: day.views,
+                  })}
                 </span>
                 <div className="flex h-full w-full items-end justify-center gap-0.5">
                   <div
                     className="w-1/2 max-w-3 rounded-t-sm bg-ink/80 transition group-hover:bg-ink"
                     style={{ height: `${Math.max(2, (day.views / maxDay) * 100)}%` }}
-                    title={`${day.views} fiche(s) ouverte(s) le ${formatDay(day.date)}`}
+                    title={t("{{views}} fiche(s) ouverte(s) le {{date}}", {
+                      views: day.views,
+                      date: formatDay(day.date),
+                    })}
                   />
                   <div
                     className="w-1/2 max-w-3 rounded-t-sm bg-emerald-500/80 transition group-hover:bg-emerald-500"
                     style={{ height: `${Math.max(2, (day.scans / maxDay) * 100)}%` }}
-                    title={`${day.scans} scan(s) le ${formatDay(day.date)}`}
+                    title={t("{{scans}} scan(s) le {{date}}", {
+                      scans: day.scans,
+                      date: formatDay(day.date),
+                    })}
                   />
                 </div>
                 <span className="whitespace-nowrap text-[8.5px] text-ink-muted">
@@ -168,7 +177,7 @@ export function ArtworkAnalyticsPage() {
           <div className="mt-6 grid gap-3 border-t border-line pt-4 sm:grid-cols-3">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
-                {t("Scans")} sur 30 jours
+                {t("Scans sur 30 jours")}
               </p>
               <p className="mt-1 text-lg font-semibold text-ink">{data.scans_30d}</p>
             </div>
@@ -203,16 +212,16 @@ export function ArtworkAnalyticsPage() {
                 <span className="font-semibold text-ink">
                   {data.total_media_opens}
                   <span className="ml-1 text-[10px] font-normal text-ink-muted">
-                    ({data.media_30d} sur 30j)
+                    ({data.media_30d} {t("sur 30j")})
                   </span>
                 </span>
               </div>
               <div className="flex items-center justify-between text-xs">
-                <span className="text-ink-muted">Temps moyen de scan</span>
+                <span className="text-ink-muted">{t("Temps moyen de scan")}</span>
                 <span className="font-semibold text-ink">
                   {data.average_scan_ms} ms
                   <span className="ml-1 text-[10px] font-normal text-ink-muted">
-                    max {data.max_scan_ms} ms
+                    {t("max")} {data.max_scan_ms} ms
                   </span>
                 </span>
               </div>
@@ -290,10 +299,7 @@ export function ArtworkAnalyticsPage() {
       <div className="rounded-2xl border border-line bg-surface-soft p-4">
         <p className="text-xs font-semibold text-ink">{t("Comment ces chiffres sont calculés")}</p>
         <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
-          Chaque reconnaissance AR réussie crée un événement <strong>SCAN</strong> côté serveur.
-          Quand le drawer est agrandi, un événement <strong>VIEW</strong> est ajouté ; les
-          médias ouverts créent un événement <strong>MEDIA</strong>. Les visiteurs uniques
-          sont estimés par session anonyme, sans identité personnelle.
+          {t("Chaque reconnaissance AR réussie crée un événement SCAN côté serveur. Quand le drawer est agrandi, un événement VIEW est ajouté ; les médias ouverts créent un événement MEDIA. Les visiteurs uniques sont estimés par session anonyme, sans identité personnelle.")}
         </p>
       </div>
     </div>

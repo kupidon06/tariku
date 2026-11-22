@@ -1,8 +1,9 @@
 """Service d'embedding visuel TARIKU.
 
 Le modèle CLIP ViT-B/32 est chargé en ONNX Runtime. Il vit dans ce service
-FastAPI séparé pour ne jamais bloquer Django/Gunicorn. Aucun fallback couleur
-n'est activé : sans modèle, le service refuse de démarrer.
+FastAPI séparé pour ne jamais bloquer Django/Gunicorn. Le service fournit aussi
+une vérification ORB/homographie pour rejeter les faux positifs uniquement
+texturaux. Sans modèle CLIP, le service refuse de démarrer.
 """
 from __future__ import annotations
 
@@ -11,6 +12,7 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import cv2
 import numpy as np
 import onnxruntime as ort
 from fastapi import FastAPI, File, Header, HTTPException, UploadFile
@@ -121,6 +123,74 @@ def _embed(image: Image.Image) -> list[float]:
     if norm <= 0:
         raise HTTPException(status_code=500, detail="Embedding nul.")
     return (vector / norm).tolist()
+
+
+def _orb_verify(raw_a: bytes, raw_b: bytes) -> dict:
+    """Compare les points ORB de deux images et estime une homographie."""
+    a = _load_image(raw_a).convert("L")
+    b = _load_image(raw_b).convert("L")
+
+    def prepare(image: Image.Image) -> np.ndarray:
+        width, height = image.size
+        scale = min(1.0, 900 / max(width, height))
+        if scale < 1.0:
+            image = image.resize(
+                (max(1, int(width * scale)), max(1, int(height * scale))),
+                Image.Resampling.BILINEAR,
+            )
+        return np.asarray(image, dtype=np.uint8)
+
+    gray_a = prepare(a)
+    gray_b = prepare(b)
+    orb = cv2.ORB_create(nfeatures=1400, fastThreshold=8)
+    key_a, desc_a = orb.detectAndCompute(gray_a, None)
+    key_b, desc_b = orb.detectAndCompute(gray_b, None)
+    if desc_a is None or desc_b is None or len(key_a) < 8 or len(key_b) < 8:
+        return {
+            "query_keypoints": len(key_a or []),
+            "reference_keypoints": len(key_b or []),
+            "matches": 0,
+            "inliers": 0,
+            "ok": False,
+        }
+    matcher = cv2.BFMatcher(cv2.NORM_HAMMING)
+    pairs = matcher.knnMatch(desc_a, desc_b, k=2)
+    good = []
+    for pair in pairs:
+        if len(pair) != 2:
+            continue
+        first, second = pair
+        if first.distance < 0.78 * second.distance:
+            good.append(first)
+    inliers = 0
+    if len(good) >= 8:
+        src = np.float32([key_a[m.queryIdx].pt for m in good]).reshape(-1, 1, 2)
+        dst = np.float32([key_b[m.trainIdx].pt for m in good]).reshape(-1, 1, 2)
+        _homography, mask = cv2.findHomography(src, dst, cv2.RANSAC, 5.0)
+        if mask is not None:
+            inliers = int(mask.sum())
+    denominator = max(1, min(len(key_a), len(key_b)))
+    inlier_ratio = inliers / denominator
+    return {
+        "query_keypoints": len(key_a),
+        "reference_keypoints": len(key_b),
+        "matches": len(good),
+        "inliers": inliers,
+        "inlier_ratio": round(inlier_ratio, 4),
+        "ok": inliers >= 8 and len(good) >= 14 and inlier_ratio >= 0.01,
+    }
+
+
+@app.post("/verify")
+async def verify(
+    query: UploadFile = File(...),
+    reference: UploadFile = File(...),
+    x_api_key: str | None = Header(default=None),
+):
+    _check_key(x_api_key)
+    query_raw = await query.read()
+    reference_raw = await reference.read()
+    return _orb_verify(query_raw, reference_raw)
 
 
 @app.get("/health")

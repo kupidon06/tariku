@@ -59,7 +59,7 @@ export function CheckInPage() {
         {error ? <div className="mt-3"><Notice title={t("Billet refusé")}>{error}</Notice></div> : null}
         {result ? (
           <div className="mt-3">
-            <Notice kind="success" title={t("Entrée validée")}>
+            <Notice kind="success" title={t("Entrée validée")} autoDismissMs={8000}>
               <p className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4" />
                 {t("Réservation")} {result.booking_reference}

@@ -20,7 +20,7 @@ class CMSPublicRenderingTests(CMSTestBase):
     def _publish_page(self, slug="about", *, html="", css="", title="À propos", status="PUBLISHED"):
         page = self.create_page(slug=slug, title=title).data
         updated = self.client.patch(
-            f"/api/v1/tariku/cms/pages/{page['id']}/",
+            f"/api/v1/cms/pages/{page['id']}/",
             {
                 "html": html,
                 "css": css,
@@ -32,7 +32,7 @@ class CMSPublicRenderingTests(CMSTestBase):
         self.assertEqual(updated.status_code, 200, updated.data)
         if status == "PUBLISHED":
             published = self.client.post(
-                f"/api/v1/tariku/cms/pages/{page['id']}/publish/",
+                f"/api/v1/cms/pages/{page['id']}/publish/",
                 {},
                 format="json",
             )
@@ -94,7 +94,7 @@ class CMSPublicRenderingTests(CMSTestBase):
     def test_preview_token_for_draft(self):
         page = self.create_page(slug="preview", title="Aperçu privé").data
         token_response = self.client.get(
-            f"/api/v1/tariku/cms/pages/{page['id']}/preview-token/"
+            f"/api/v1/cms/pages/{page['id']}/preview-token/"
         )
         self.assertEqual(token_response.status_code, 200, token_response.data)
         parsed = urlsplit(token_response.data["url"])
@@ -148,12 +148,12 @@ class CMSPublicRenderingTests(CMSTestBase):
         page = self._publish_page(html="<p>Version 1</p>")
         self.assertIn("Version 1", self.client.get("/about/").content.decode())
         self.client.patch(
-            f"/api/v1/tariku/cms/pages/{page.pk}/",
+            f"/api/v1/cms/pages/{page.pk}/",
             {"html": "<p>Version 2</p>"},
             format="json",
         )
         self.client.post(
-            f"/api/v1/tariku/cms/pages/{page.pk}/publish/", {}, format="json"
+            f"/api/v1/cms/pages/{page.pk}/publish/", {}, format="json"
         )
         body = self.client.get("/about/").content.decode()
         self.assertIn("Version 2", body)

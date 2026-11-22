@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { AlertCircle, CheckCircle2, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
@@ -18,25 +19,49 @@ export function Notice({
   title,
   children,
   onDismiss,
+  persistent = false,
+  autoDismissMs = 4500,
 }: {
   kind?: "error" | "success" | "info";
   title?: string;
   children?: ReactNode;
   onDismiss?: () => void;
+  persistent?: boolean;
+  autoDismissMs?: number;
 }) {
+  const [visible, setVisible] = useState(true);
+  const dismissRef = useRef(onDismiss);
+  dismissRef.current = onDismiss;
+  const signature = `${title ?? ""}|${typeof children === "string" ? children : ""}`;
+
+  useEffect(() => {
+    if (kind !== "success" || persistent) {
+      setVisible(true);
+      return;
+    }
+    setVisible(true);
+    const timer = window.setTimeout(() => {
+      setVisible(false);
+      dismissRef.current?.();
+    }, autoDismissMs);
+    return () => window.clearTimeout(timer);
+  }, [kind, persistent, autoDismissMs, signature]);
+
+  if (!visible) return null;
   const icon =
     kind === "success" ? (
       <CheckCircle2 className="h-4 w-4" />
     ) : (
       <AlertCircle className="h-4 w-4" />
     );
-  return (
+  const content = (
     <div
       role={kind === "error" ? "alert" : "status"}
+      aria-live={kind === "success" ? "polite" : undefined}
       className={cn(
         "flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-xs",
         kind === "error" && "border-red-200 bg-red-50 text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300",
-        kind === "success" && "border-green-200 bg-green-50 text-green-700 dark:border-green-500/20 dark:bg-green-500/10 dark:text-green-300",
+        kind === "success" && "border-green-200 bg-green-50 text-green-700 shadow-2xl dark:border-green-500/20 dark:bg-green-500/10 dark:text-green-300",
         kind === "info" && "border-brand/30 bg-brand-soft/50 text-ink",
       )}
     >
@@ -45,13 +70,29 @@ export function Notice({
         {title ? <p className="font-bold">{title}</p> : null}
         {children ? <div className={title ? "mt-0.5" : ""}>{children}</div> : null}
       </div>
-      {onDismiss ? (
-        <button type="button" onClick={onDismiss} className="shrink-0 opacity-60 hover:opacity-100">
-          <X className="h-3.5 w-3.5" />
-        </button>
-      ) : null}
+      <button
+        type="button"
+        onClick={() => {
+          setVisible(false);
+          dismissRef.current?.();
+        }}
+        className="shrink-0 opacity-60 hover:opacity-100"
+        aria-label="Fermer la notification"
+      >
+        <X className="h-3.5 w-3.5" />
+      </button>
     </div>
   );
+
+  if (kind === "success" && !persistent && typeof document !== "undefined") {
+    return createPortal(
+      <div className="fixed bottom-4 right-4 z-[200] w-[calc(100vw-2rem)] max-w-md">
+        {content}
+      </div>,
+      document.body,
+    );
+  }
+  return content;
 }
 
 export function Field({

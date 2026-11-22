@@ -181,9 +181,9 @@ d’invitation. En production, configurer un backend SMTP et laisser cette optio
 ### Équipe
 
 ```text
-GET    /api/v1/tariku/museums/{id}/members/
-PATCH  /api/v1/tariku/museums/{id}/members/{member_id}/
-DELETE /api/v1/tariku/museums/{id}/members/{member_id}/
+GET    /api/v1/museums/{id}/members/
+PATCH  /api/v1/museums/{id}/members/{member_id}/
+DELETE /api/v1/museums/{id}/members/{member_id}/
 ```
 
 - `GET` : `members.view`.
@@ -196,10 +196,10 @@ DELETE /api/v1/tariku/museums/{id}/members/{member_id}/
 ### Invitations
 
 ```text
-GET  /api/v1/tariku/museums/{id}/invitations/
-POST /api/v1/tariku/museums/{id}/invitations/
-POST /api/v1/tariku/museums/{id}/invitations/{invitation_id}/resend/
-POST /api/v1/tariku/museums/{id}/invitations/{invitation_id}/revoke/
+GET  /api/v1/museums/{id}/invitations/
+POST /api/v1/museums/{id}/invitations/
+POST /api/v1/museums/{id}/invitations/{invitation_id}/resend/
+POST /api/v1/museums/{id}/invitations/{invitation_id}/revoke/
 ```
 
 - Création/renvoi : `members.invite`.
@@ -212,8 +212,8 @@ POST /api/v1/tariku/museums/{id}/invitations/{invitation_id}/revoke/
 ### Rôles
 
 ```text
-GET /api/v1/tariku/museums/{id}/roles/
-PUT /api/v1/tariku/museums/{id}/roles/{role}/permissions/
+GET /api/v1/museums/{id}/roles/
+PUT /api/v1/museums/{id}/roles/{role}/permissions/
 ```
 
 - `GET` : `members.view`, renvoie les rôles, permissions effectives et catalogue.
@@ -222,8 +222,8 @@ PUT /api/v1/tariku/museums/{id}/roles/{role}/permissions/
 ### Public
 
 ```text
-GET  /api/v1/tariku/public/invitations/{token}/
-POST /api/v1/tariku/public/invitations/{token}/accept/
+GET  /api/v1/public/invitations/{token}/
+POST /api/v1/public/invitations/{token}/accept/
 ```
 
 - `GET` : aperçu (musée, rôle, email, expiration, compte existant).

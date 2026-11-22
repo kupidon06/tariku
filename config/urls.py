@@ -8,8 +8,9 @@ from apps.cms.public_views import PublicCMSLegacyRedirectView
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/v1/auth/", include("apps.accounts.urls")),
-    path("api/v1/tariku/", include("apps.tariku.urls")),
-    path("api/v1/tariku/cms/", include("apps.cms.urls")),
+    path("api/v1/ai/", include("apps.ai.urls")),
+    path("api/v1/cms/", include("apps.cms.urls")),
+    path("api/v1/", include("apps.tariku.urls")),
     path(
         "site/<slug:site_slug>/",
         PublicCMSLegacyRedirectView.as_view(),
@@ -20,8 +21,8 @@ urlpatterns = [
         PublicCMSLegacyRedirectView.as_view(),
         name="cms-legacy-page",
     ),
-    path("api/v1/tariku/", include("apps.visits.urls")),
-    path("api/v1/tariku/", include("apps.commerce.urls")),
+    path("api/v1/", include("apps.visits.urls")),
+    path("api/v1/", include("apps.commerce.urls")),
 ]
 
 if settings.DEBUG:

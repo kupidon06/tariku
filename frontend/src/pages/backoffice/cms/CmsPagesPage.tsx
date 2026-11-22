@@ -27,6 +27,8 @@ import {
 } from "@/lib/cms-hooks";
 import type { CMSPageListItem, CMSPageStatus } from "@/lib/cms-types";
 import { cn } from "@/lib/cn";
+import { getIntlLocale, useI18n } from "@/lib/i18n";
+import { useConfirm } from "@/components/ConfirmDialog";
 
 const STATUS_LABELS: Record<CMSPageStatus, string> = {
   DRAFT: "Brouillon",
@@ -45,7 +47,7 @@ const STATUS_CLASS: Record<CMSPageStatus, string> = {
 };
 
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat("fr-FR", {
+  return new Intl.DateTimeFormat(getIntlLocale(), {
     day: "2-digit",
     month: "short",
     hour: "2-digit",
@@ -66,6 +68,8 @@ const EMPTY_FORM = {
 
 export function CmsPagesPage() {
   const { museumId = "" } = useParams();
+  const { t } = useI18n();
+  const { confirm } = useConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: site, isLoading: siteLoading } = useCmsSiteForMuseum(museumId);
   const [search, setSearch] = useState("");
@@ -165,11 +169,11 @@ export function CmsPagesPage() {
     }
   };
 
-  if (siteLoading) return <Spinner label="Ouverture du site CMS…" />;
+  if (siteLoading) return <Spinner label={t("Ouverture du site CMS…")} />;
   if (!site) {
     return (
-      <Notice title="Site CMS indisponible">
-        Aucun site CMS n'est configuré pour ce musée.
+      <Notice title={t("Site CMS indisponible")}>
+        {t("Aucun site CMS n'est configuré pour ce musée.")}
       </Notice>
     );
   }
@@ -183,12 +187,12 @@ export function CmsPagesPage() {
             className="inline-flex items-center gap-2 text-[11px] font-semibold text-ink-muted hover:text-ink"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Site web
+            {t("Site web")}
           </Link>
           <p className="eyebrow mt-4">CMS</p>
-          <h1 className="display-title mt-2">Pages</h1>
+          <h1 className="display-title mt-2">{t("Pages")}</h1>
           <p className="mt-1 text-xs text-ink-muted">
-            {site.name} · {site.slug} · {pages.length} page(s)
+            {site.name} · {site.slug} · {t("{{count}} page(s)", { count: pages.length })}
           </p>
         </div>
         <button
@@ -198,12 +202,12 @@ export function CmsPagesPage() {
           className="btn-primary disabled:opacity-50"
         >
           <Plus className="h-4 w-4" />
-          Nouvelle page
+          {t("Nouvelle page")}
         </button>
       </div>
 
       {actionError ? (
-        <Notice title="Action impossible" onDismiss={() => setActionError(null)}>
+        <Notice title={t("Action impossible")} onDismiss={() => setActionError(null)}>
           {actionError}
         </Notice>
       ) : null}
@@ -214,7 +218,7 @@ export function CmsPagesPage() {
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Rechercher une page…"
+            placeholder={t("Rechercher une page…")}
             className="h-full flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
           />
         </div>
@@ -223,32 +227,32 @@ export function CmsPagesPage() {
           value={status}
           onChange={(event) => setStatus(event.target.value)}
         >
-          <option value="">Tous les statuts</option>
+          <option value="">{t("Tous les statuts")}</option>
           {Object.entries(STATUS_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
-              {label}
+              {t(label)}
             </option>
           ))}
         </select>
       </div>
 
-      {isLoading ? <Spinner label="Chargement des pages…" /> : null}
+      {isLoading ? <Spinner label={t("Chargement des pages…")} /> : null}
       {isError ? (
-        <Notice title="Pages indisponibles">
-          {error instanceof Error ? error.message : "Impossible de charger les pages."}
+        <Notice title={t("Pages indisponibles")}>
+          {error instanceof Error ? error.message : t("Impossible de charger les pages.")}
         </Notice>
       ) : null}
 
       {!isLoading && !isError && pages.length === 0 ? (
         <EmptyState
           icon={<FileText className="h-6 w-6" />}
-          title="Aucune page"
-          message="Créez une première page pour construire le site du musée."
+          title={t("Aucune page")}
+          message={t("Créez une première page pour construire le site du musée.")}
           action={
             canEdit ? (
               <button type="button" onClick={openCreate} className="btn-primary">
                 <Plus className="h-4 w-4" />
-                Créer une page
+                {t("Créer une page")}
               </button>
             ) : undefined
           }
@@ -258,11 +262,11 @@ export function CmsPagesPage() {
       {pages.length ? (
         <div className="overflow-hidden rounded-2xl border border-line bg-surface">
           <div className="hidden grid-cols-[minmax(0,1fr)_150px_130px_110px_220px] gap-4 border-b border-line px-4 py-2.5 text-[10px] font-bold uppercase tracking-wide text-ink-muted lg:grid">
-            <span>Page</span>
-            <span>Route</span>
-            <span>Statut</span>
-            <span>Modifiée</span>
-            <span className="text-right">Actions</span>
+            <span>{t("Page")}</span>
+            <span>{t("Route")}</span>
+            <span>{t("Statut")}</span>
+            <span>{t("Modifiée")}</span>
+            <span className="text-right">{t("Actions")}</span>
           </div>
           <div className="divide-y divide-line">
             {pages.map((page) => (
@@ -281,7 +285,7 @@ export function CmsPagesPage() {
                       </p>
                       <p className="truncate text-[10px] text-ink-muted">
                         {page.name}
-                        {page.is_home ? " · page d'accueil" : ""}
+                        {page.is_home ? ` · ${t("page d'accueil")}` : ""}
                       </p>
                     </div>
                   </div>
@@ -295,7 +299,7 @@ export function CmsPagesPage() {
                     STATUS_CLASS[page.status],
                   )}
                 >
-                  {STATUS_LABELS[page.status]}
+                  {t(STATUS_LABELS[page.status])}
                 </span>
                 <span className="text-[10px] text-ink-muted">
                   {formatDate(page.updated_at)}
@@ -310,7 +314,7 @@ export function CmsPagesPage() {
                       }, "Prévisualisation impossible.")
                     }
                     className="grid h-8 w-8 place-items-center rounded-lg border border-line text-ink-muted transition hover:text-ink"
-                    title="Prévisualiser"
+                    title={t("Prévisualiser")}
                   >
                     <Eye className="h-3.5 w-3.5" />
                   </button>
@@ -319,7 +323,7 @@ export function CmsPagesPage() {
                       type="button"
                       onClick={() => openEdit(page)}
                       className="grid h-8 w-8 place-items-center rounded-lg border border-line text-ink-muted transition hover:text-ink"
-                      title="Modifier les informations"
+                      title={t("Modifier les informations")}
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
@@ -334,7 +338,7 @@ export function CmsPagesPage() {
                         )
                       }
                       className="grid h-8 w-8 place-items-center rounded-lg border border-line text-ink-muted transition hover:text-ink"
-                      title="Dupliquer"
+                      title={t("Dupliquer")}
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </button>
@@ -349,7 +353,7 @@ export function CmsPagesPage() {
                         )
                       }
                       className="grid h-8 w-8 place-items-center rounded-lg border border-line text-amber-600 transition hover:bg-amber-500/10"
-                      title="Dépublier"
+                      title={t("Dépublier")}
                     >
                       <EyeOff className="h-3.5 w-3.5" />
                     </button>
@@ -364,7 +368,7 @@ export function CmsPagesPage() {
                         )
                       }
                       className="grid h-8 w-8 place-items-center rounded-lg border border-line text-green-600 transition hover:bg-green-500/10"
-                      title="Publier"
+                      title={t("Publier")}
                     >
                       <UploadCloud className="h-3.5 w-3.5" />
                     </button>
@@ -373,19 +377,23 @@ export function CmsPagesPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        if (
-                          window.confirm(
-                            `Supprimer la page « ${page.title} » ? Cette action est définitive.`,
-                          )
-                        ) {
+                        void (async () => {
+                          const accepted = await confirm({
+                            message: t("Supprimer la page « {{title}} » ? Cette action est définitive.", {
+                              title: page.title,
+                            }),
+                            destructive: true,
+                            confirmLabel: t("Supprimer"),
+                          });
+                          if (!accepted) return;
                           void runAction(
                             () => deletePage.mutateAsync(page.id),
                             "Suppression impossible.",
                           );
-                        }
+                        })();
                       }}
                       className="grid h-8 w-8 place-items-center rounded-lg border border-line text-red-600 transition hover:bg-red-500/10"
-                      title="Supprimer"
+                      title={t("Supprimer")}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -394,7 +402,7 @@ export function CmsPagesPage() {
                     <Link
                       to={`/backoffice/museums/${museumId}/cms/pages/${page.id}/builder`}
                       className="grid h-8 w-8 place-items-center rounded-lg border border-line text-ink transition hover:bg-surface-muted"
-                      title="Ouvrir le Page Builder"
+                      title={t("Ouvrir le Page Builder")}
                     >
                       <LayoutTemplate className="h-3.5 w-3.5" />
                     </Link>
@@ -408,7 +416,7 @@ export function CmsPagesPage() {
 
       {createOpen ? (
         <Modal
-          title="Nouvelle page"
+          title={t("Nouvelle page")}
           onClose={() => setCreateOpen(false)}
           footer={
             <div className="flex justify-end gap-2">
@@ -417,7 +425,7 @@ export function CmsPagesPage() {
                 className="btn-secondary"
                 onClick={() => setCreateOpen(false)}
               >
-                Annuler
+                {t("Annuler")}
               </button>
               <button
                 type="button"
@@ -425,36 +433,36 @@ export function CmsPagesPage() {
                 onClick={() => void submitCreate()}
                 disabled={createPage.isPending || !form.name.trim()}
               >
-                {createPage.isPending ? "Création…" : "Créer la page"}
+                {createPage.isPending ? t("Création…") : t("Créer la page")}
               </button>
             </div>
           }
         >
           <div className="space-y-4">
-            <Field label="Nom interne" required>
+            <Field label={t("Nom interne")} required>
               <input
                 className="input"
                 value={form.name}
                 onChange={(event) =>
                   setForm((current) => ({ ...current, name: event.target.value }))
                 }
-                placeholder="À propos"
+                placeholder={t("À propos")}
                 autoFocus
               />
             </Field>
-            <Field label="Titre public">
+            <Field label={t("Titre public")}>
               <input
                 className="input"
                 value={form.title}
                 onChange={(event) =>
                   setForm((current) => ({ ...current, title: event.target.value }))
                 }
-                placeholder="À propos du musée"
+                placeholder={t("À propos du musée")}
               />
             </Field>
             <Field
               label="Slug"
-              hint="Laissez vide pour générer automatiquement. La route sera créée automatiquement."
+              hint={t("Laissez vide pour générer automatiquement. La route sera créée automatiquement.")}
             >
               <input
                 className="input font-mono"
@@ -473,7 +481,7 @@ export function CmsPagesPage() {
                   setForm((current) => ({ ...current, is_home: event.target.checked }))
                 }
               />
-              Définir comme page d'accueil
+              {t("Définir comme page d'accueil")}
             </label>
           </div>
         </Modal>
@@ -481,7 +489,7 @@ export function CmsPagesPage() {
 
       {editing ? (
         <Modal
-          title={`Modifier — ${editing.title}`}
+          title={t("Modifier — {{title}}", { title: editing.title })}
           onClose={() => setEditing(null)}
           footer={
             <div className="flex justify-end gap-2">
@@ -490,7 +498,7 @@ export function CmsPagesPage() {
                 className="btn-secondary"
                 onClick={() => setEditing(null)}
               >
-                Annuler
+                {t("Annuler")}
               </button>
               <button
                 type="button"
@@ -498,13 +506,13 @@ export function CmsPagesPage() {
                 onClick={() => void submitEdit()}
                 disabled={updatePage.isPending || !form.name.trim()}
               >
-                {updatePage.isPending ? "Enregistrement…" : "Enregistrer"}
+                {updatePage.isPending ? t("Enregistrement…") : t("Enregistrer")}
               </button>
             </div>
           }
         >
           <div className="space-y-4">
-            <Field label="Nom interne" required>
+            <Field label={t("Nom interne")} required>
               <input
                 className="input"
                 value={form.name}
@@ -513,7 +521,7 @@ export function CmsPagesPage() {
                 }
               />
             </Field>
-            <Field label="Titre public">
+            <Field label={t("Titre public")}>
               <input
                 className="input"
                 value={form.title}
@@ -522,7 +530,7 @@ export function CmsPagesPage() {
                 }
               />
             </Field>
-            <Field label="Slug" hint="Modifier le slug modifiera la route publique.">
+            <Field label="Slug" hint={t("Modifier le slug modifiera la route publique.")}>
               <input
                 className="input font-mono"
                 value={form.slug}
@@ -564,7 +572,7 @@ export function CmsPagesPage() {
                     }))
                   }
                 />
-                Indexation
+                {t("Indexation")}
               </label>
               <label className="flex items-center gap-2">
                 <input
@@ -577,7 +585,7 @@ export function CmsPagesPage() {
                     }))
                   }
                 />
-                Suivre les liens
+                {t("Suivre les liens")}
               </label>
               <label className="flex items-center gap-2">
                 <input
@@ -587,7 +595,7 @@ export function CmsPagesPage() {
                     setForm((current) => ({ ...current, is_home: event.target.checked }))
                   }
                 />
-                Page d'accueil
+                {t("Page d'accueil")}
               </label>
             </div>
           </div>

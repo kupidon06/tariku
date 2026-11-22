@@ -17,6 +17,7 @@ import { api } from "@/lib/api";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/cn";
 import { getIntlLocale, useI18n } from "@/lib/i18n";
+import { useConfirm } from "@/components/ConfirmDialog";
 import type { ArtworkStatus } from "@/lib/types";
 
 const STATUS_LABELS: Record<ArtworkStatus, string> = {
@@ -49,6 +50,7 @@ export function ArtworksPage() {
   const { data: collections } = useCollections(museumId);
   const { data: museum } = useMuseum(museumId);
   const { t } = useI18n();
+  const { confirm } = useConfirm();
   const permissions = museum?.permissions ?? [];
   const canCreate = permissions.includes("objects.create");
   const canUpdate = permissions.includes("objects.update");
@@ -62,7 +64,15 @@ export function ArtworksPage() {
   const { data, isLoading, isError, error: queryError } = useArtworks(museumId, filters);
 
   const remove = async (id: string, title: string) => {
-    if (!window.confirm(`${t("Supprimer l'œuvre")} « ${title} » ? ${t("Cette action est définitive.")}`)) return;
+    if (
+      !(await confirm({
+        message: `${t("Supprimer l'œuvre")} « ${title} » ? ${t("Cette action est définitive.")}`,
+        destructive: true,
+        confirmLabel: t("Supprimer"),
+      }))
+    ) {
+      return;
+    }
     try {
       await api.artworks.remove(id);
       await queryClient.invalidateQueries({ queryKey: ["artworks", museumId] });
@@ -224,7 +234,7 @@ export function ArtworksPage() {
                     <Link
                       to={`/backoffice/museums/${museumId}/artworks/${artwork.id}/analytics`}
                       className="grid h-8 w-8 place-items-center rounded-lg text-ink-muted transition hover:bg-surface-muted hover:text-ink"
-                      title="Analytics"
+                      title={t("Analytics")}
                     >
                       <BarChart3 className="h-4 w-4" />
                     </Link>
@@ -233,7 +243,7 @@ export function ArtworksPage() {
                     <Link
                       to={`/backoffice/museums/${museumId}/artworks/${artwork.id}`}
                       className="grid h-8 w-8 place-items-center rounded-lg text-ink-muted transition hover:bg-surface-muted hover:text-ink"
-                      title="Modifier"
+                      title={t("Modifier")}
                     >
                       <Pencil className="h-4 w-4" />
                     </Link>
@@ -243,7 +253,7 @@ export function ArtworksPage() {
                       type="button"
                       onClick={() => void remove(artwork.id, artwork.title)}
                       className="grid h-8 w-8 place-items-center rounded-lg text-ink-muted transition hover:bg-red-500/10 hover:text-red-600"
-                      title="Supprimer"
+                      title={t("Supprimer")}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -279,6 +289,7 @@ function CategoriesModal({
   onChanged: () => void;
 }) {
   const { t } = useI18n();
+  const { confirm } = useConfirm();
   const queryClient = useQueryClient();
   const { data: collections, isLoading } = useCollections(museumId);
   const [name, setName] = useState("");
@@ -304,7 +315,13 @@ function CategoriesModal({
   };
 
   const remove = async (id: string, label: string) => {
-    if (!window.confirm(`Supprimer la catégorie « ${label} » ? Les œuvres seront conservées sans catégorie.`)) {
+    if (
+      !(await confirm({
+        message: t("Supprimer la catégorie « {{name}} » ? Les œuvres seront conservées sans catégorie.", { name: label }),
+        destructive: true,
+        confirmLabel: t("Supprimer"),
+      }))
+    ) {
       return;
     }
     try {
@@ -367,7 +384,7 @@ function CategoriesModal({
               </div>
             ))}
             {!isLoading && collections?.length === 0 ? (
-              <p className="px-2 py-4 text-center text-xs text-ink-muted">Aucune catégorie pour l'instant.</p>
+              <p className="px-2 py-4 text-center text-xs text-ink-muted">{t("Aucune catégorie pour l'instant.")}</p>
             ) : null}
           </div>
         </div>

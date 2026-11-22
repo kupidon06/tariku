@@ -98,7 +98,7 @@ Frontend :
 Les anciennes routes `/m/:museumSlug/...` restent supportées, mais le
 sous-domaine identifie le musée : le préfixe `/m/<slug>` n’est plus nécessaire.
 
-Backend : routes API sous `/api/v1/auth/` et `/api/v1/tariku/`.
+Backend : routes API sous `/api/v1/auth/` et `/api/v1/`.
 
 Il n’existe pas de route HTML publique hors SPA. Le CMS public devra donc
 être servi autrement que par le routeur React, pour garantir SEO et absence de
@@ -589,7 +589,7 @@ rendre le changement public.
 
 ## 7. API REST
 
-Préfixe : `/api/v1/tariku/cms/`.
+Préfixe : `/api/v1/cms/`.
 
 ### 7.1 Backoffice
 

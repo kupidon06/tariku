@@ -20,7 +20,9 @@ import {
   Upload,
 } from "lucide-react";
 import { Field, Modal, Notice, Spinner } from "@/components/ui";
+import { BuilderAIWidget, type BuilderAIApplyMode } from "@/components/BuilderAIWidget";
 import { api, ApiError } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 import { useCmsSiteForMuseum } from "@/lib/cms-hooks";
 import type { CMSAsset, CMSPage } from "@/lib/cms-types";
 import {
@@ -65,6 +67,7 @@ function insertAsset(editor: GrapesEditor, asset: CMSAsset) {
 
 export function CmsPageBuilderPage() {
   const { museumId = "", pageId = "" } = useParams();
+  const { t } = useI18n();
   const { data: site, isLoading: siteLoading } = useCmsSiteForMuseum(museumId);
   const [page, setPage] = useState<CMSPage | null>(null);
   const [assets, setAssets] = useState<CMSAsset[]>([]);
@@ -102,6 +105,7 @@ export function CmsPageBuilderPage() {
   const dirtyRef = useRef(false);
   const savingRef = useRef(false);
   const autoTimerRef = useRef<number | null>(null);
+  const aiGuardRef = useRef(false);
   const assetsAddedRef = useRef<Set<string>>(new Set());
   const uploadRef = useRef<HTMLInputElement>(null);
 
@@ -121,6 +125,7 @@ export function CmsPageBuilderPage() {
         versionRef.current = data.version;
         dirtyRef.current = false;
         readyRef.current = false;
+        aiGuardRef.current = false;
         assetsAddedRef.current = new Set();
         setSaveState("saved");
         setSettingsForm({
@@ -191,6 +196,7 @@ export function CmsPageBuilderPage() {
   }, []);
 
   const autosave = useCallback(async () => {
+    if (aiGuardRef.current) return;
     if (!pageRef.current || savingRef.current || editorRef.current === null) return;
     if (!dirtyRef.current) return;
     const payload = buildPayload();
@@ -283,11 +289,11 @@ export function CmsPageBuilderPage() {
             ? crypto.randomUUID?.() ?? `block-${Date.now()}-${Math.random().toString(36).slice(2)}`
             : "";
           const content = global
-            ? `<div class="cms-museum-placeholder" data-cms-global-block="${block.id}" data-cms-instance="${instance}"><strong>${block.name}</strong>Bloc global synchronisé depuis la bibliothèque.</div>`
-            : block.html || `<div class="cms-museum-placeholder"><strong>${block.name}</strong>Bloc du site.</div>`;
+            ? `<div class="cms-museum-placeholder" data-cms-global-block="${block.id}" data-cms-instance="${instance}"><strong>${block.name}</strong>${t("Bloc global synchronisé depuis la bibliothèque.")}</div>`
+            : block.html || `<div class="cms-museum-placeholder"><strong>${block.name}</strong>${t("Bloc du site.")}</div>`;
           editor.BlockManager.add(`site-block-${block.id}`, {
             label: block.name,
-            category: global ? "Blocs globaux" : "Blocs du site",
+            category: global ? t("Blocs globaux") : t("Blocs du site"),
             media:
               '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h7"/></svg>',
             content,
@@ -306,6 +312,8 @@ export function CmsPageBuilderPage() {
       if (!readyRef.current) return;
       dirtyRef.current = true;
       setSaveState("dirty");
+      // Une proposition IA doit toujours être relue et enregistrée explicitement.
+      if (aiGuardRef.current) return;
       scheduleAutosave();
     };
     editor.on("update", handleUpdate);
@@ -347,6 +355,7 @@ export function CmsPageBuilderPage() {
       });
       versionRef.current = result.page.version;
       dirtyRef.current = false;
+      aiGuardRef.current = false;
       setPage(result.page);
       pageRef.current = result.page;
       setSaveState("saved");
@@ -415,7 +424,7 @@ export function CmsPageBuilderPage() {
       pageRef.current = updated;
       versionRef.current = updated.version;
       setSettingsOpen(false);
-      setNotice("Réglages enregistrés.");
+      setNotice(t("Réglages enregistrés."));
     } catch (reason) {
       setActionError(reason instanceof Error ? reason.message : "Réglages impossibles.");
     }
@@ -445,7 +454,7 @@ export function CmsPageBuilderPage() {
     try {
       await api.cms.createBlock(site.id, blockForm);
       setBlockOpen(false);
-      setNotice("Bloc enregistré dans la bibliothèque.");
+      setNotice(t("Bloc enregistré dans la bibliothèque."));
     } catch (reason) {
       setActionError(reason instanceof Error ? reason.message : "Création du bloc impossible.");
     } finally {
@@ -477,6 +486,20 @@ export function CmsPageBuilderPage() {
     setAssetsOpen(false);
   };
 
+  const applyBuilderAI = (html: string, mode: BuilderAIApplyMode) => {
+    const editor = editorRef.current;
+    if (!editor || !html) return;
+    aiGuardRef.current = true;
+    if (mode === "replace") {
+      editor.setComponents(html);
+    } else {
+      editor.addComponents(html);
+    }
+    dirtyRef.current = true;
+    setSaveState("dirty");
+    setNotice(t("Proposition IA appliquée. Vérifiez puis cliquez sur Enregistrer."));
+  };
+
   const statusLabel = useMemo(() => {
     switch (saveState) {
       case "dirty":
@@ -492,16 +515,16 @@ export function CmsPageBuilderPage() {
     }
   }, [saveState]);
 
-  if (siteLoading || loading) return <Spinner label="Ouverture du Page Builder…" />;
+  if (siteLoading || loading) return <Spinner label={t("Ouverture du Page Builder…")} />;
   if (loadError || !page || !site) {
     return (
       <div className="grid min-h-[100dvh] place-items-center bg-surface p-6">
         <div className="w-full max-w-lg">
-          <Notice title="Builder indisponible">
+          <Notice title={t("Builder indisponible")}>
             {loadError || "Page introuvable."}
           </Notice>
           <Link to={`/backoffice/museums/${museumId}/cms/pages`} className="btn-primary mt-4">
-            Retour aux pages
+            {t("Retour aux pages")}
           </Link>
         </div>
       </div>
@@ -514,7 +537,7 @@ export function CmsPageBuilderPage() {
         <Link
           to={`/backoffice/museums/${museumId}/cms/pages`}
           className="grid h-9 w-9 place-items-center rounded-lg border border-line text-ink-muted transition hover:text-ink"
-          title="Retour aux pages"
+          title={t("Retour aux pages")}
         >
           <ArrowLeft className="h-4 w-4" />
         </Link>
@@ -533,7 +556,7 @@ export function CmsPageBuilderPage() {
             type="button"
             onClick={() => editorRef.current?.UndoManager.undo()}
             className="grid h-8 w-8 place-items-center rounded-lg border border-line text-ink-muted transition hover:text-ink"
-            title="Annuler"
+            title={t("Annuler")}
           >
             <Undo2 className="h-3.5 w-3.5" />
           </button>
@@ -541,7 +564,7 @@ export function CmsPageBuilderPage() {
             type="button"
             onClick={() => editorRef.current?.UndoManager.redo()}
             className="grid h-8 w-8 place-items-center rounded-lg border border-line text-ink-muted transition hover:text-ink"
-            title="Rétablir"
+            title={t("Rétablir")}
           >
             <Redo2 className="h-3.5 w-3.5" />
           </button>
@@ -578,70 +601,77 @@ export function CmsPageBuilderPage() {
           type="button"
           onClick={() => setAssetsOpen(true)}
           className="btn-secondary px-3 py-2"
-          title="Médias"
+          title={t("Médias")}
         >
           <ImagePlus className="h-4 w-4" />
-          <span className="hidden md:inline">Médias</span>
+          <span className="hidden md:inline">{t("Médias")}</span>
         </button>
         <button
           type="button"
           onClick={openSettings}
           className="btn-secondary px-3 py-2"
-          title="Paramètres de la page"
+          title={t("Paramètres de la page")}
         >
           <Settings className="h-4 w-4" />
-          <span className="hidden md:inline">Réglages</span>
+          <span className="hidden md:inline">{t("Réglages")}</span>
         </button>
+        <BuilderAIWidget
+          museumId={museumId}
+          siteId={site.id}
+          pageId={page.id}
+          pageStatus={page.status}
+          onApply={applyBuilderAI}
+        />
         <button
           type="button"
           onClick={openBlockFromSelection}
           className="btn-secondary px-3 py-2"
-          title="Enregistrer la sélection comme bloc"
+          title={t("Enregistrer la sélection comme bloc")}
         >
           <Layers className="h-4 w-4" />
-          <span className="hidden md:inline">Bloc</span>
+          <span className="hidden md:inline">{t("Bloc")}</span>
         </button>
         <button
           type="button"
           onClick={() => void preview()}
           className="btn-secondary px-3 py-2"
-          title="Prévisualiser"
+          title={t("Prévisualiser")}
         >
           <Eye className="h-4 w-4" />
-          <span className="hidden md:inline">Aperçu</span>
+          <span className="hidden md:inline">{t("Aperçu")}</span>
         </button>
         <button
           type="button"
           onClick={() => void saveNow()}
           disabled={saveState === "saving"}
           className="btn-secondary px-3 py-2"
-          title="Enregistrer"
+          title={t("Enregistrer")}
         >
           {saveState === "saving" ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
             <Save className="h-4 w-4" />
           )}
-          <span className="hidden md:inline">Enregistrer</span>
+          <span className="hidden md:inline">{t("Enregistrer")}</span>
         </button>
         {site.capabilities.publish ? (
           <button type="button" onClick={() => void publish()} className="btn-primary px-3 py-2">
             <Rocket className="h-4 w-4" />
-            <span className="hidden md:inline">Publier</span>
+            <span className="hidden md:inline">{t("Publier")}</span>
           </button>
         ) : null}
       </header>
 
       {actionError ? (
         <div className="flex-none px-3 pt-2">
-          <Notice title="Action impossible" onDismiss={() => setActionError(null)}>
+          <Notice title={t("Action impossible")} onDismiss={() => setActionError(null)}>
             {actionError}
           </Notice>
         </div>
       ) : null}
       {notice ? (
         <div className="flex-none px-3 pt-2">
-          <Notice kind="success" title="Builder" onDismiss={() => setNotice(null)}>
+          <Notice kind="success" title={t("Builder")} onDismiss={() => setNotice(null)}>
             {notice}
           </Notice>
         </div>
@@ -675,10 +705,10 @@ export function CmsPageBuilderPage() {
       `}</style>
 
       {assetsOpen ? (
-        <Modal title="Médias du site" onClose={() => setAssetsOpen(false)} wide>
+        <Modal title={t("Médias du site")} onClose={() => setAssetsOpen(false)} wide>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-ink-muted">
-              Cliquez sur un média pour l’insérer dans la page.
+              {t("Cliquez sur un média pour l’insérer dans la page.")}
             </p>
             <button
               type="button"
@@ -686,7 +716,7 @@ export function CmsPageBuilderPage() {
               className="btn-primary"
             >
               <Upload className="h-4 w-4" />
-              Importer
+              {t("Importer")}
             </button>
           </div>
           {assets.length ? (
@@ -705,7 +735,7 @@ export function CmsPageBuilderPage() {
                         <img src={asset.file_url} alt={asset.alt} className="h-full w-full object-cover" />
                       ) : (
                         <span className="grid h-full w-full place-items-center text-[10px] font-semibold text-ink-muted">
-                          VIDÉO
+                          {t("VIDÉO")}
                         </span>
                       )}
                     </span>
@@ -717,7 +747,7 @@ export function CmsPageBuilderPage() {
             </div>
           ) : (
             <p className="mt-5 rounded-xl border border-dashed border-line p-6 text-center text-xs text-ink-muted">
-              Aucun média. Importez une image ou une vidéo.
+              {t("Aucun média. Importez une image ou une vidéo.")}
             </p>
           )}
         </Modal>
@@ -725,12 +755,12 @@ export function CmsPageBuilderPage() {
 
       {blockOpen ? (
         <Modal
-          title="Enregistrer comme bloc"
+          title={t("Enregistrer comme bloc")}
           onClose={() => setBlockOpen(false)}
           footer={
             <div className="flex justify-end gap-2">
               <button type="button" className="btn-secondary" onClick={() => setBlockOpen(false)}>
-                Annuler
+                {t("Annuler")}
               </button>
               <button
                 type="button"
@@ -738,13 +768,13 @@ export function CmsPageBuilderPage() {
                 onClick={() => void saveBlockFromSelection()}
                 disabled={blockBusy || !blockForm.name.trim()}
               >
-                {blockBusy ? "Enregistrement…" : "Enregistrer le bloc"}
+                {blockBusy ? t("Enregistrement…") : t("Enregistrer le bloc")}
               </button>
             </div>
           }
         >
           <div className="space-y-4">
-            <Field label="Nom du bloc" required>
+            <Field label={t("Nom du bloc")} required>
               <input
                 className="input"
                 value={blockForm.name}
@@ -752,14 +782,14 @@ export function CmsPageBuilderPage() {
                 autoFocus
               />
             </Field>
-            <Field label="Catégorie">
+            <Field label={t("Catégorie")}>
               <input
                 className="input"
                 value={blockForm.category}
                 onChange={(event) => setBlockForm((current) => ({ ...current, category: event.target.value }))}
               />
             </Field>
-            <Field label="Portée">
+            <Field label={t("Portée")}>
               <select
                 className="input"
                 value={blockForm.scope}
@@ -770,8 +800,8 @@ export function CmsPageBuilderPage() {
                   }))
                 }
               >
-                <option value="INDEPENDENT">Indépendant</option>
-                <option value="GLOBAL">Global</option>
+                <option value="INDEPENDENT">{t("Indépendant")}</option>
+                <option value="GLOBAL">{t("Global")}</option>
               </select>
             </Field>
             <p className="text-[10px] leading-relaxed text-ink-muted">
@@ -784,21 +814,21 @@ export function CmsPageBuilderPage() {
 
       {settingsOpen ? (
         <Modal
-          title="Paramètres de la page"
+          title={t("Paramètres de la page")}
           onClose={() => setSettingsOpen(false)}
           footer={
             <div className="flex justify-end gap-2">
               <button type="button" className="btn-secondary" onClick={() => setSettingsOpen(false)}>
-                Annuler
+                {t("Annuler")}
               </button>
               <button type="button" className="btn-primary" onClick={() => void saveSettings()}>
-                Enregistrer
+                {t("Enregistrer")}
               </button>
             </div>
           }
         >
           <div className="space-y-4">
-            <Field label="Titre public">
+            <Field label={t("Titre public")}>
               <input
                 className="input"
                 value={settingsForm.title}
@@ -807,7 +837,7 @@ export function CmsPageBuilderPage() {
                 }
               />
             </Field>
-            <Field label="Slug" hint="La route publique sera synchronisée.">
+            <Field label="Slug" hint={t("La route publique sera synchronisée.")}>
               <input
                 className="input font-mono"
                 value={settingsForm.slug}
@@ -849,7 +879,7 @@ export function CmsPageBuilderPage() {
                     }))
                   }
                 />
-                Indexation
+                {t("Indexation")}
               </label>
               <label className="flex items-center gap-2">
                 <input
@@ -862,7 +892,7 @@ export function CmsPageBuilderPage() {
                     }))
                   }
                 />
-                Suivre les liens
+                {t("Suivre les liens")}
               </label>
               <label className="flex items-center gap-2">
                 <input
@@ -875,7 +905,7 @@ export function CmsPageBuilderPage() {
                     }))
                   }
                 />
-                Page d’accueil
+                {t("Page d’accueil")}
               </label>
             </div>
           </div>

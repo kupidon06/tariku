@@ -138,7 +138,7 @@ export function ActivityBookingPage() {
             <section className="card p-5">
               <h2 className="flex items-center gap-2 text-sm font-semibold">
                 <CalendarDays className="h-4 w-4 text-ink-muted" />
-                Sessions
+                {t("Sessions")}
               </h2>
               <div className="mt-3 space-y-2">
                 {activity.sessions.filter((row) => row.status === "SCHEDULED" && row.remaining > 0 && new Date(row.start_at) >= new Date()).length ? (

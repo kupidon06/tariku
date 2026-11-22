@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { useCmsSiteForMuseum } from "@/lib/cms-hooks";
 import type { CMSMenu, CMSMenuItem } from "@/lib/cms-types";
 import { useI18n } from "@/lib/i18n";
+import { useConfirm } from "@/components/ConfirmDialog";
 
 const LOCATION_LABELS = {
   HEADER: "Header",
@@ -16,6 +17,7 @@ const LOCATION_LABELS = {
 
 export function CmsNavigationPage() {
   const { t } = useI18n();
+  const { confirm } = useConfirm();
   const { museumId = "" } = useParams();
   const { data: site, isLoading: siteLoading } = useCmsSiteForMuseum(museumId);
   const queryClient = useQueryClient();
@@ -130,7 +132,7 @@ export function CmsNavigationPage() {
   };
 
   const removeItem = async (item: CMSMenuItem) => {
-    if (!window.confirm(t("Supprimer « {{label}} » ?", { label: item.label }))) return;
+    if (!(await confirm({ message: t("Supprimer « {{label}} » ?", { label: item.label }), destructive: true, confirmLabel: t("Supprimer") }))) return;
     await api.cms.deleteMenuItem(item.id);
     await refresh();
   };

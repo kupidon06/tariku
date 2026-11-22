@@ -115,7 +115,7 @@ export function VisitRequestPage() {
       <div className="min-h-[100dvh] bg-surface-soft p-6">
         <div className="mx-auto max-w-2xl">
           <Notice title={t("Demande indisponible")}>
-            Ce musée ne reçoit pas de demandes de visite pour le moment.
+            {t("Ce musée ne reçoit pas de demandes de visite pour le moment.")}
           </Notice>
           <Link to={paths.home} className="btn-secondary mt-4">
             {t("Retour à la fiche du musée")}
@@ -129,7 +129,7 @@ export function VisitRequestPage() {
     return (
       <div className="grid min-h-[100dvh] place-items-center bg-surface-soft p-6">
         <div className="w-full max-w-xl">
-          <Notice kind="success" title={t("Demande envoyée")}>
+          <Notice kind="success" title={t("Demande envoyée")} persistent>
             {t("Votre demande")} <strong>{success.reference}</strong>{" "}
             {t("a bien été enregistrée. Elle n'est pas encore une réservation confirmée : le musée doit la traiter.")}
           </Notice>

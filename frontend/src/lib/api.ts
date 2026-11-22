@@ -29,6 +29,18 @@ import type {
 } from "./types";
 import { getLocale } from "./i18n";
 import type {
+  AIStatus,
+  AITestResult,
+  ArtworkAIRequest,
+  ArtworkAIResponse,
+  AssistantAIRequest,
+  AssistantAIResponse,
+  BuilderAIRequest,
+  BuilderAIResponse,
+  TextRewriteRequest,
+  TextRewriteResponse,
+} from "./ai-types";
+import type {
   CMSDashboard,
   CMSPage,
   CMSPageListItem,
@@ -148,6 +160,35 @@ async function request<T>(
 }
 
 export const api = {
+  ai: {
+    status: (museumId: string) =>
+      request<AIStatus>(`/ai/status/?museum=${museumId}`),
+    test: (museumId: string) =>
+      request<AITestResult>("/ai/test/", {
+        method: "POST",
+        body: JSON.stringify({ museum_id: museumId }),
+      }),
+    suggestArtwork: (payload: ArtworkAIRequest) =>
+      request<ArtworkAIResponse>("/ai/artworks/suggest/", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    generateBuilder: (payload: BuilderAIRequest) =>
+      request<BuilderAIResponse>("/ai/builder/generate/", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    assistant: (payload: AssistantAIRequest) =>
+      request<AssistantAIResponse>("/ai/assistant/", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    rewriteText: (payload: TextRewriteRequest) =>
+      request<TextRewriteResponse>("/ai/artworks/rewrite/", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+  },
   auth: {
     async login(username: string, password: string) {
       const data = await request<{ access: string; refresh: string; user: User }>(
@@ -182,18 +223,18 @@ export const api = {
   },
   public: {
     museum: (slug: string) =>
-      request<PublicMuseum>(`/tariku/public/museums/${slug}/`, { auth: false }),
+      request<PublicMuseum>(`/public/museums/${slug}/`, { auth: false }),
     museumArtworks: (slug: string, limit = 24) =>
       request<Artwork[]>(
-        `/tariku/public/museums/${slug}/artworks/?limit=${limit}`,
+        `/public/museums/${slug}/artworks/?limit=${limit}`,
         { auth: false },
       ),
     bookingInfo: (slug: string) =>
-      request<PublicBookingInfo>(`/tariku/public/museums/${slug}/booking-info/`, {
+      request<PublicBookingInfo>(`/public/museums/${slug}/booking-info/`, {
         auth: false,
       }),
     invitation: (token: string) =>
-      request<PublicInvitation>(`/tariku/public/invitations/${token}/`, {
+      request<PublicInvitation>(`/public/invitations/${token}/`, {
         auth: false,
       }),
     acceptInvitation: (
@@ -209,18 +250,18 @@ export const api = {
         role: string;
         access?: string;
         refresh?: string;
-      }>(`/tariku/public/invitations/${token}/accept/`, {
+      }>(`/public/invitations/${token}/accept/`, {
         method: "POST",
         body: JSON.stringify(payload),
       }),
     availability: (slug: string, date: string) =>
       request<AdmissionSlot[]>(
-        `/tariku/public/museums/${slug}/availability/?date=${date}`,
+        `/public/museums/${slug}/availability/?date=${date}`,
         { auth: false },
       ),
     createVisitRequest: (slug: string, payload: Record<string, unknown>) =>
       request<{ status: string; reference: string; message: string }>(
-        `/tariku/public/museums/${slug}/visit-requests/`,
+        `/public/museums/${slug}/visit-requests/`,
         { method: "POST", body: JSON.stringify(payload), auth: false },
       ),
     createBooking: (
@@ -232,7 +273,7 @@ export const api = {
         booking: PublicBooking;
         access_token: string;
         payment_required: boolean;
-      }>(`/tariku/public/museums/${slug}/bookings/`, {
+      }>(`/public/museums/${slug}/bookings/`, {
         method: "POST",
         body: JSON.stringify(payload),
         headers: { "Idempotency-Key": idempotencyKey },
@@ -240,11 +281,11 @@ export const api = {
       }),
     bookingDetail: (reference: string, token: string) =>
       request<PublicBooking>(
-        `/tariku/public/bookings/${reference}/?token=${encodeURIComponent(token)}`,
+        `/public/bookings/${reference}/?token=${encodeURIComponent(token)}`,
         { auth: false },
       ),
     cancelBooking: (reference: string, token: string, reason = "") =>
-      request<{ status: string }>(`/tariku/public/bookings/${reference}/cancel/`, {
+      request<{ status: string }>(`/public/bookings/${reference}/cancel/`, {
         method: "POST",
         body: JSON.stringify({ token, reason }),
         auth: false,
@@ -265,7 +306,7 @@ export const api = {
       },
     ) =>
       request<{ status: string; event: string }>(
-        `/tariku/public/artworks/${museumSlug}/${artworkSlug}/view/`,
+        `/public/artworks/${museumSlug}/${artworkSlug}/view/`,
         {
           method: "POST",
           body: JSON.stringify(payload),
@@ -275,164 +316,164 @@ export const api = {
   },
   booking: {
     accessPolicy: (museum: string) =>
-      request<AccessPolicy>(`/tariku/access-policy/?museum=${museum}`),
+      request<AccessPolicy>(`/access-policy/?museum=${museum}`),
     updateAccessPolicy: (museum: string, payload: Partial<AccessPolicy>) =>
-      request<AccessPolicy>(`/tariku/access-policy/?museum=${museum}`, {
+      request<AccessPolicy>(`/access-policy/?museum=${museum}`, {
         method: "PUT",
         body: JSON.stringify(payload),
       }),
     openingHours: (museum: string) =>
-      request<Paginated<OpeningHours>>(`/tariku/opening-hours/?museum=${museum}`),
+      request<Paginated<OpeningHours>>(`/opening-hours/?museum=${museum}`),
     updateOpeningHours: (id: string, payload: Partial<OpeningHours>) =>
-      request<OpeningHours>(`/tariku/opening-hours/${id}/`, {
+      request<OpeningHours>(`/opening-hours/${id}/`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
     createOpeningHours: (payload: Record<string, unknown>) =>
-      request<OpeningHours>("/tariku/opening-hours/", {
+      request<OpeningHours>("/opening-hours/", {
         method: "POST",
         body: JSON.stringify(payload),
       }),
     updateVisitRequest: (id: string, payload: Record<string, unknown>) =>
-      request<VisitRequest>(`/tariku/visit-requests/${id}/`, {
+      request<VisitRequest>(`/visit-requests/${id}/`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
     deleteVisitRequest: (id: string) =>
-      request<void>(`/tariku/visit-requests/${id}/`, { method: "DELETE" }),
+      request<void>(`/visit-requests/${id}/`, { method: "DELETE" }),
     visitRequests: (museum: string) =>
       request<Paginated<VisitRequest>>(
-        `/tariku/visit-requests/?museum=${museum}&page_size=100`,
+        `/visit-requests/?museum=${museum}&page_size=100`,
       ),
     approveVisitRequest: (id: string, note = "") =>
-      request<VisitRequest>(`/tariku/visit-requests/${id}/approve/`, {
+      request<VisitRequest>(`/visit-requests/${id}/approve/`, {
         method: "POST",
         body: JSON.stringify({ note }),
       }),
     rejectVisitRequest: (id: string, note = "") =>
-      request<VisitRequest>(`/tariku/visit-requests/${id}/reject/`, {
+      request<VisitRequest>(`/visit-requests/${id}/reject/`, {
         method: "POST",
         body: JSON.stringify({ note }),
       }),
     convertVisitRequest: (id: string) =>
-      request<Booking>(`/tariku/visit-requests/${id}/convert-to-booking/`, {
+      request<Booking>(`/visit-requests/${id}/convert-to-booking/`, {
         method: "POST",
         body: JSON.stringify({}),
       }),
     activities: (museum: string) =>
       request<Paginated<Activity>>(
-        `/tariku/activities/?museum=${museum}&page_size=100`,
+        `/activities/?museum=${museum}&page_size=100`,
       ),
     createActivity: (museum: string, payload: Record<string, unknown>) =>
-      request<Activity>(`/tariku/activities/?museum=${museum}`, {
+      request<Activity>(`/activities/?museum=${museum}`, {
         method: "POST",
         body: JSON.stringify(payload),
       }),
     updateActivity: (id: string, payload: Record<string, unknown>) =>
-      request<Activity>(`/tariku/activities/${id}/`, {
+      request<Activity>(`/activities/${id}/`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
     publishActivity: (id: string) =>
-      request<Activity>(`/tariku/activities/${id}/publish/`, {
+      request<Activity>(`/activities/${id}/publish/`, {
         method: "POST",
         body: JSON.stringify({}),
       }),
     createActivitySession: (museum: string, payload: Record<string, unknown>) =>
-      request<ActivitySession>(`/tariku/activity-sessions/?museum=${museum}`, {
+      request<ActivitySession>(`/activity-sessions/?museum=${museum}`, {
         method: "POST",
         body: JSON.stringify(payload),
       }),
     updateActivitySession: (id: string, payload: Record<string, unknown>) =>
-      request<ActivitySession>(`/tariku/activity-sessions/${id}/`, {
+      request<ActivitySession>(`/activity-sessions/${id}/`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
     deleteActivitySession: (id: string) =>
-      request<void>(`/tariku/activity-sessions/${id}/`, { method: "DELETE" }),
+      request<void>(`/activity-sessions/${id}/`, { method: "DELETE" }),
     deleteActivity: (id: string) =>
-      request<void>(`/tariku/activities/${id}/`, { method: "DELETE" }),
+      request<void>(`/activities/${id}/`, { method: "DELETE" }),
     ticketCategories: (museum: string) =>
       request<Paginated<TicketCategory>>(
-        `/tariku/ticket-categories/?museum=${museum}&page_size=100`,
+        `/ticket-categories/?museum=${museum}&page_size=100`,
       ),
     createTicketCategory: (museum: string, payload: Record<string, unknown>) =>
-      request<TicketCategory>(`/tariku/ticket-categories/?museum=${museum}`, {
+      request<TicketCategory>(`/ticket-categories/?museum=${museum}`, {
         method: "POST",
         body: JSON.stringify(payload),
       }),
     updateTicketCategory: (id: string, payload: Record<string, unknown>) =>
-      request<TicketCategory>(`/tariku/ticket-categories/${id}/`, {
+      request<TicketCategory>(`/ticket-categories/${id}/`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
     deleteTicketCategory: (id: string) =>
-      request<void>(`/tariku/ticket-categories/${id}/`, { method: "DELETE" }),
+      request<void>(`/ticket-categories/${id}/`, { method: "DELETE" }),
     ticketTypes: (museum: string) =>
       request<Paginated<TicketType>>(
-        `/tariku/ticket-types/?museum=${museum}&page_size=100`,
+        `/ticket-types/?museum=${museum}&page_size=100`,
       ),
     createTicketType: (museum: string, payload: Record<string, unknown>) =>
-      request<TicketType>(`/tariku/ticket-types/?museum=${museum}`, {
+      request<TicketType>(`/ticket-types/?museum=${museum}`, {
         method: "POST",
         body: JSON.stringify(payload),
       }),
     updateTicketType: (id: string, payload: Record<string, unknown>) =>
-      request<TicketType>(`/tariku/ticket-types/${id}/`, {
+      request<TicketType>(`/ticket-types/${id}/`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
     deleteTicketType: (id: string) =>
-      request<void>(`/tariku/ticket-types/${id}/`, { method: "DELETE" }),
+      request<void>(`/ticket-types/${id}/`, { method: "DELETE" }),
     bookings: (museum: string, status = "") =>
       request<Paginated<Booking>>(
-        `/tariku/bookings/?museum=${museum}&page_size=100${
+        `/bookings/?museum=${museum}&page_size=100${
           status ? `&status=${status}` : ""
         }`,
       ),
     updateBooking: (id: string, payload: Record<string, unknown>) =>
-      request<Booking>(`/tariku/bookings/${id}/`, {
+      request<Booking>(`/bookings/${id}/`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
     deleteBooking: (id: string) =>
-      request<void>(`/tariku/bookings/${id}/`, { method: "DELETE" }),
+      request<void>(`/bookings/${id}/`, { method: "DELETE" }),
     markPaid: (id: string) =>
-      request<Booking>(`/tariku/bookings/${id}/mark-paid/`, {
+      request<Booking>(`/bookings/${id}/mark-paid/`, {
         method: "POST",
         body: JSON.stringify({}),
       }),
     cancel: (id: string, reason = "") =>
-      request<Booking>(`/tariku/bookings/${id}/cancel/`, {
+      request<Booking>(`/bookings/${id}/cancel/`, {
         method: "POST",
         body: JSON.stringify({ reason }),
       }),
     checkIn: (museum: string, code: string) =>
       request<{ status: string; ticket_code: string; booking_reference: string }>(
-        "/tariku/check-in/validate/",
+        "/check-in/validate/",
         {
           method: "POST",
           body: JSON.stringify({ museum, code }),
         },
       ),
     dashboard: (museum: string) =>
-      request<BookingDashboard>(`/tariku/booking-dashboard/?museum=${museum}`),
+      request<BookingDashboard>(`/booking-dashboard/?museum=${museum}`),
   },
   collections: {
     list: (museum: string) =>
-      request<Paginated<Collection>>(`/tariku/collections/?museum=${museum}&page_size=100`),
+      request<Paginated<Collection>>(`/collections/?museum=${museum}&page_size=100`),
     create: (payload: { museum_id: string; name: string; description?: string }) =>
-      request<Collection>("/tariku/collections/", {
+      request<Collection>("/collections/", {
         method: "POST",
         body: JSON.stringify(payload),
       }),
     update: (id: string, payload: { name?: string; description?: string }) =>
-      request<Collection>(`/tariku/collections/${id}/`, {
+      request<Collection>(`/collections/${id}/`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
     remove: (id: string) =>
-      request<void>(`/tariku/collections/${id}/`, { method: "DELETE" }),
+      request<void>(`/collections/${id}/`, { method: "DELETE" }),
   },
   artworks: {
     list: (
@@ -443,21 +484,21 @@ export const api = {
       if (filters.search) params.set("search", filters.search);
       if (filters.collection) params.set("collection", filters.collection);
       if (filters.status) params.set("status", filters.status);
-      return request<Paginated<Artwork>>(`/tariku/artworks/?${params.toString()}`);
+      return request<Paginated<Artwork>>(`/artworks/?${params.toString()}`);
     },
-    get: (id: string) => request<Artwork>(`/tariku/artworks/${id}/`),
+    get: (id: string) => request<Artwork>(`/artworks/${id}/`),
     create: (payload: Partial<Artwork> & { museum_id: string; title: string }) =>
-      request<Artwork>("/tariku/artworks/", {
+      request<Artwork>("/artworks/", {
         method: "POST",
         body: JSON.stringify(payload),
       }),
     update: (id: string, payload: Partial<Artwork>) =>
-      request<Artwork>(`/tariku/artworks/${id}/`, {
+      request<Artwork>(`/artworks/${id}/`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
     remove: (id: string) =>
-      request<void>(`/tariku/artworks/${id}/`, { method: "DELETE" }),
+      request<void>(`/artworks/${id}/`, { method: "DELETE" }),
     uploadMedia: (
       id: string,
       file: File,
@@ -476,7 +517,7 @@ export const api = {
       if (meta.caption) form.append("caption", meta.caption);
       if (meta.kind) form.append("kind", meta.kind);
       if (meta.is_cover) form.append("is_cover", "true");
-      return request<ArtworkMedia>(`/tariku/artworks/${id}/media/`, {
+      return request<ArtworkMedia>(`/artworks/${id}/media/`, {
         method: "POST",
         body: form,
       });
@@ -492,24 +533,24 @@ export const api = {
         is_cover?: boolean;
       },
     ) =>
-      request<ArtworkMedia>(`/tariku/artworks/${id}/media/${mediaId}/`, {
+      request<ArtworkMedia>(`/artworks/${id}/media/${mediaId}/`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
     removeMedia: (id: string, mediaId: string) =>
-      request<void>(`/tariku/artworks/${id}/media/${mediaId}/`, { method: "DELETE" }),
+      request<void>(`/artworks/${id}/media/${mediaId}/`, { method: "DELETE" }),
     reorderMedia: (id: string, mediaIds: string[]) =>
-      request<ArtworkMedia[]>(`/tariku/artworks/${id}/media/reorder/`, {
+      request<ArtworkMedia[]>(`/artworks/${id}/media/reorder/`, {
         method: "POST",
         body: JSON.stringify({ media_ids: mediaIds }),
       }),
     indexVisual: (id: string) =>
       request<{ indexed: number; failed: number; media: ArtworkMedia[] }>(
-        `/tariku/artworks/${id}/index-visual/`,
+        `/artworks/${id}/index-visual/`,
         { method: "POST", body: JSON.stringify({}) },
       ),
     analytics: (id: string) =>
-      request<ArtworkAnalytics>(`/tariku/artworks/${id}/analytics/`),
+      request<ArtworkAnalytics>(`/artworks/${id}/analytics/`),
     visualSearch: (
       museumSlug: string,
       image: File,
@@ -527,7 +568,7 @@ export const api = {
       if (filters.limit) form.append("limit", String(filters.limit));
       if (filters.source) form.append("source", filters.source);
       if (filters.sessionKey) form.append("session_key", filters.sessionKey);
-      return request<ArtworkVisualSearchResponse>("/tariku/public/artworks/visual-search/", {
+      return request<ArtworkVisualSearchResponse>("/public/artworks/visual-search/", {
         method: "POST",
         body: form,
         auth: false,
@@ -536,60 +577,60 @@ export const api = {
 
   },
   museums: {
-    list: () => request<Paginated<Museum>>("/tariku/museums/?page_size=100"),
-    get: (id: string) => request<Museum>(`/tariku/museums/${id}/`),
+    list: () => request<Paginated<Museum>>("/museums/?page_size=100"),
+    get: (id: string) => request<Museum>(`/museums/${id}/`),
     create: (payload: MuseumPayload) =>
-      request<Museum>("/tariku/museums/", {
+      request<Museum>("/museums/", {
         method: "POST",
         body: JSON.stringify(payload),
       }),
     update: (id: string, payload: Partial<MuseumPayload>) =>
-      request<Museum>(`/tariku/museums/${id}/`, {
+      request<Museum>(`/museums/${id}/`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
     overview: (id: string) =>
-      request<MuseumOverview>(`/tariku/museums/${id}/overview/`),
+      request<MuseumOverview>(`/museums/${id}/overview/`),
     members: (id: string) =>
-      request<MuseumMember[]>(`/tariku/museums/${id}/members/`),
+      request<MuseumMember[]>(`/museums/${id}/members/`),
     updateMember: (id: string, memberId: string, role: string) =>
-      request<MuseumMember>(`/tariku/museums/${id}/members/${memberId}/`, {
+      request<MuseumMember>(`/museums/${id}/members/${memberId}/`, {
         method: "PATCH",
         body: JSON.stringify({ role }),
       }),
     removeMember: (id: string, memberId: string) =>
-      request<void>(`/tariku/museums/${id}/members/${memberId}/`, {
+      request<void>(`/museums/${id}/members/${memberId}/`, {
         method: "DELETE",
       }),
     invitations: (id: string) =>
-      request<MuseumInvitation[]>(`/tariku/museums/${id}/invitations/`),
+      request<MuseumInvitation[]>(`/museums/${id}/invitations/`),
     invite: (id: string, payload: { email: string; role: string }) =>
-      request<MuseumInvitation>(`/tariku/museums/${id}/invitations/`, {
+      request<MuseumInvitation>(`/museums/${id}/invitations/`, {
         method: "POST",
         body: JSON.stringify(payload),
       }),
     resendInvitation: (id: string, invitationId: string) =>
       request<MuseumInvitation>(
-        `/tariku/museums/${id}/invitations/${invitationId}/resend/`,
+        `/museums/${id}/invitations/${invitationId}/resend/`,
         { method: "POST", body: JSON.stringify({}) },
       ),
     revokeInvitation: (id: string, invitationId: string) =>
       request<MuseumInvitation>(
-        `/tariku/museums/${id}/invitations/${invitationId}/revoke/`,
+        `/museums/${id}/invitations/${invitationId}/revoke/`,
         { method: "POST", body: JSON.stringify({}) },
       ),
     roles: (id: string) =>
-      request<MuseumRolesResponse>(`/tariku/museums/${id}/roles/`),
+      request<MuseumRolesResponse>(`/museums/${id}/roles/`),
     updateRolePermissions: (id: string, role: string, permissions: string[]) =>
       request<MuseumRolesResponse["roles"][number]>(
-        `/tariku/museums/${id}/roles/${role}/permissions/`,
+        `/museums/${id}/roles/${role}/permissions/`,
         { method: "PUT", body: JSON.stringify({ permissions }) },
       ),
   },
   cms: {
-    sites: () => request<Paginated<CMSSite>>("/tariku/cms/sites/?page_size=100"),
+    sites: () => request<Paginated<CMSSite>>("/cms/sites/?page_size=100"),
     dashboard: (siteId: string) =>
-      request<CMSDashboard>(`/tariku/cms/sites/${siteId}/dashboard/`),
+      request<CMSDashboard>(`/cms/sites/${siteId}/dashboard/`),
     pages: (
       siteId: string,
       filters: { search?: string; status?: string } = {},
@@ -598,63 +639,63 @@ export const api = {
       if (filters.search) params.set("search", filters.search);
       if (filters.status) params.set("status", filters.status);
       return request<Paginated<CMSPageListItem>>(
-        `/tariku/cms/pages/?${params.toString()}`,
+        `/cms/pages/?${params.toString()}`,
       );
     },
-    page: (id: string) => request<CMSPage>(`/tariku/cms/pages/${id}/`),
+    page: (id: string) => request<CMSPage>(`/cms/pages/${id}/`),
     createPage: (siteId: string, payload: CMSPagePayload) =>
-      request<CMSPage>("/tariku/cms/pages/", {
+      request<CMSPage>("/cms/pages/", {
         method: "POST",
         body: JSON.stringify({ ...payload, site_id: siteId }),
       }),
     updatePage: (id: string, payload: Partial<CMSPagePayload>) =>
-      request<CMSPage>(`/tariku/cms/pages/${id}/`, {
+      request<CMSPage>(`/cms/pages/${id}/`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
     deletePage: (id: string) =>
-      request<void>(`/tariku/cms/pages/${id}/`, { method: "DELETE" }),
+      request<void>(`/cms/pages/${id}/`, { method: "DELETE" }),
     duplicatePage: (id: string) =>
-      request<CMSPage>(`/tariku/cms/pages/${id}/duplicate/`, {
+      request<CMSPage>(`/cms/pages/${id}/duplicate/`, {
         method: "POST",
         body: JSON.stringify({}),
       }),
     publishPage: (id: string) =>
       request<{ page: CMSPage; version: CMSPageVersion }>(
-        `/tariku/cms/pages/${id}/publish/`,
+        `/cms/pages/${id}/publish/`,
         { method: "POST", body: JSON.stringify({}) },
       ),
     unpublishPage: (id: string) =>
-      request<CMSPage>(`/tariku/cms/pages/${id}/unpublish/`, {
+      request<CMSPage>(`/cms/pages/${id}/unpublish/`, {
         method: "POST",
         body: JSON.stringify({}),
       }),
     savePage: (id: string, payload: CMSPageSavePayload) =>
       request<{ page: CMSPage; version: CMSPageVersion }>(
-        `/tariku/cms/pages/${id}/save/`,
+        `/cms/pages/${id}/save/`,
         { method: "POST", body: JSON.stringify(payload) },
       ),
     autosavePage: (id: string, payload: CMSPageSavePayload) =>
       request<{ status: string; version: number; updated_at: string }>(
-        `/tariku/cms/pages/${id}/autosave/`,
+        `/cms/pages/${id}/autosave/`,
         { method: "POST", body: JSON.stringify(payload) },
       ),
     pageVersions: (id: string) =>
-      request<CMSPageVersion[]>(`/tariku/cms/pages/${id}/versions/`),
+      request<CMSPageVersion[]>(`/cms/pages/${id}/versions/`),
     previewPage: (id: string) =>
       request<{ token: string; url: string; expires_in: number }>(
-        `/tariku/cms/pages/${id}/preview-token/`,
+        `/cms/pages/${id}/preview-token/`,
       ),
     publicContext: () =>
       request<{ slug: string; name: string; public_url: string }>(
-        "/tariku/cms/public-context/",
+        "/cms/public-context/",
         { auth: false },
       ),
     assets: (siteId: string, kind?: string) => {
       const params = new URLSearchParams({ site: siteId, page_size: "100" });
       if (kind) params.set("kind", kind);
       return request<Paginated<CMSAsset>>(
-        `/tariku/cms/assets/?${params.toString()}`,
+        `/cms/assets/?${params.toString()}`,
       );
     },
     uploadAsset: (
@@ -668,32 +709,32 @@ export const api = {
       if (meta.title) form.append("title", meta.title);
       if (meta.alt) form.append("alt", meta.alt);
       if (meta.description) form.append("description", meta.description);
-      return request<CMSAsset>("/tariku/cms/assets/", {
+      return request<CMSAsset>("/cms/assets/", {
         method: "POST",
         body: form,
       });
     },
     updateAsset: (id: string, payload: Record<string, unknown>) =>
-      request<CMSAsset>(`/tariku/cms/assets/${id}/`, {
+      request<CMSAsset>(`/cms/assets/${id}/`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
     deleteAsset: (id: string) =>
-      request<void>(`/tariku/cms/assets/${id}/`, { method: "DELETE" }),
+      request<void>(`/cms/assets/${id}/`, { method: "DELETE" }),
     folders: (siteId: string) =>
       request<Paginated<CMSFolder>>(
-        `/tariku/cms/folders/?site=${siteId}&page_size=100`,
+        `/cms/folders/?site=${siteId}&page_size=100`,
       ),
     createFolder: (siteId: string, payload: { name: string; parent?: string | null }) =>
-      request<CMSFolder>("/tariku/cms/folders/", {
+      request<CMSFolder>("/cms/folders/", {
         method: "POST",
         body: JSON.stringify({ ...payload, site_id: siteId }),
       }),
     deleteFolder: (id: string) =>
-      request<void>(`/tariku/cms/folders/${id}/`, { method: "DELETE" }),
+      request<void>(`/cms/folders/${id}/`, { method: "DELETE" }),
     blocks: (siteId: string) =>
       request<Paginated<CMSBlock>>(
-        `/tariku/cms/blocks/?site=${siteId}&page_size=100`,
+        `/cms/blocks/?site=${siteId}&page_size=100`,
       ),
     createBlock: (
       siteId: string,
@@ -706,25 +747,25 @@ export const api = {
         project_data?: Record<string, unknown>;
       },
     ) =>
-      request<CMSBlock>("/tariku/cms/blocks/", {
+      request<CMSBlock>("/cms/blocks/", {
         method: "POST",
         body: JSON.stringify({ ...payload, site_id: siteId }),
       }),
     updateBlock: (id: string, payload: Record<string, unknown>) =>
-      request<CMSBlock>(`/tariku/cms/blocks/${id}/`, {
+      request<CMSBlock>(`/cms/blocks/${id}/`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
     deleteBlock: (id: string) =>
-      request<void>(`/tariku/cms/blocks/${id}/`, { method: "DELETE" }),
+      request<void>(`/cms/blocks/${id}/`, { method: "DELETE" }),
     syncBlock: (id: string) =>
       request<{ status: string; version: number }>(
-        `/tariku/cms/blocks/${id}/sync/`,
+        `/cms/blocks/${id}/sync/`,
         { method: "POST", body: JSON.stringify({}) },
       ),
     templates: (siteId: string) =>
       request<Paginated<CMSTemplate>>(
-        `/tariku/cms/templates/?site=${siteId}&page_size=100`,
+        `/cms/templates/?site=${siteId}&page_size=100`,
       ),
     createTemplate: (
       siteId: string,
@@ -736,42 +777,42 @@ export const api = {
         project_data?: Record<string, unknown>;
       },
     ) =>
-      request<CMSTemplate>("/tariku/cms/templates/", {
+      request<CMSTemplate>("/cms/templates/", {
         method: "POST",
         body: JSON.stringify({ ...payload, site_id: siteId }),
       }),
     deleteTemplate: (id: string) =>
-      request<void>(`/tariku/cms/templates/${id}/`, { method: "DELETE" }),
+      request<void>(`/cms/templates/${id}/`, { method: "DELETE" }),
     savePageAsTemplate: (
       pageId: string,
       payload: { name: string; type?: string },
     ) =>
-      request<CMSTemplate>(`/tariku/cms/pages/${pageId}/save-as-template/`, {
+      request<CMSTemplate>(`/cms/pages/${pageId}/save-as-template/`, {
         method: "POST",
         body: JSON.stringify(payload),
       }),
     menus: (siteId: string) =>
       request<Paginated<CMSMenu>>(
-        `/tariku/cms/menus/?site=${siteId}&page_size=100`,
+        `/cms/menus/?site=${siteId}&page_size=100`,
       ),
     createMenu: (
       siteId: string,
       payload: { name: string; location: "HEADER" | "FOOTER" | "SIDEBAR" },
     ) =>
-      request<CMSMenu>("/tariku/cms/menus/", {
+      request<CMSMenu>("/cms/menus/", {
         method: "POST",
         body: JSON.stringify({ ...payload, site_id: siteId }),
       }),
     updateMenu: (id: string, payload: Record<string, unknown>) =>
-      request<CMSMenu>(`/tariku/cms/menus/${id}/`, {
+      request<CMSMenu>(`/cms/menus/${id}/`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
     deleteMenu: (id: string) =>
-      request<void>(`/tariku/cms/menus/${id}/`, { method: "DELETE" }),
+      request<void>(`/cms/menus/${id}/`, { method: "DELETE" }),
     menuItems: (menuId: string) =>
       request<Paginated<CMSMenuItem>>(
-        `/tariku/cms/menu-items/?menu=${menuId}&page_size=100`,
+        `/cms/menu-items/?menu=${menuId}&page_size=100`,
       ),
     createMenuItem: (
       menuId: string,
@@ -785,36 +826,36 @@ export const api = {
         target?: "_self" | "_blank";
       },
     ) =>
-      request<CMSMenuItem>("/tariku/cms/menu-items/", {
+      request<CMSMenuItem>("/cms/menu-items/", {
         method: "POST",
         body: JSON.stringify({ ...payload, menu: menuId }),
       }),
     updateMenuItem: (id: string, payload: Record<string, unknown>) =>
-      request<CMSMenuItem>(`/tariku/cms/menu-items/${id}/`, {
+      request<CMSMenuItem>(`/cms/menu-items/${id}/`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
     deleteMenuItem: (id: string) =>
-      request<void>(`/tariku/cms/menu-items/${id}/`, { method: "DELETE" }),
+      request<void>(`/cms/menu-items/${id}/`, { method: "DELETE" }),
     reorderMenuItems: (menuId: string, ids: string[]) =>
-      request<{ status: string }>("/tariku/cms/menu-items/reorder/", {
+      request<{ status: string }>("/cms/menu-items/reorder/", {
         method: "POST",
         body: JSON.stringify({ menu: menuId, ids }),
       }),
     routes: (siteId: string) =>
       request<Paginated<CMSRoute>>(
-        `/tariku/cms/routes/?site=${siteId}&page_size=100`,
+        `/cms/routes/?site=${siteId}&page_size=100`,
       ),
     updateRoute: (id: string, payload: Record<string, unknown>) =>
-      request<CMSRoute>(`/tariku/cms/routes/${id}/`, {
+      request<CMSRoute>(`/cms/routes/${id}/`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
     deleteRoute: (id: string) =>
-      request<void>(`/tariku/cms/routes/${id}/`, { method: "DELETE" }),
+      request<void>(`/cms/routes/${id}/`, { method: "DELETE" }),
     redirects: (siteId: string) =>
       request<Paginated<CMSRedirect>>(
-        `/tariku/cms/redirects/?site=${siteId}&page_size=100`,
+        `/cms/redirects/?site=${siteId}&page_size=100`,
       ),
     createRedirect: (
       siteId: string,
@@ -825,16 +866,16 @@ export const api = {
         is_active?: boolean;
       },
     ) =>
-      request<CMSRedirect>("/tariku/cms/redirects/", {
+      request<CMSRedirect>("/cms/redirects/", {
         method: "POST",
         body: JSON.stringify({ ...payload, site_id: siteId }),
       }),
     updateRedirect: (id: string, payload: Record<string, unknown>) =>
-      request<CMSRedirect>(`/tariku/cms/redirects/${id}/`, {
+      request<CMSRedirect>(`/cms/redirects/${id}/`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
     deleteRedirect: (id: string) =>
-      request<void>(`/tariku/cms/redirects/${id}/`, { method: "DELETE" }),
+      request<void>(`/cms/redirects/${id}/`, { method: "DELETE" }),
   },
 };

@@ -4,6 +4,7 @@ import { CheckCircle2, Pencil, Receipt, Trash2, XCircle } from "lucide-react";
 import { EmptyState, Field, Modal, Notice, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { useBookings } from "@/lib/hooks";
 import type { Booking } from "@/lib/types";
 import { formatDateTime, formatMoney, statusLabel } from "@/public/publicUtils";
@@ -13,6 +14,7 @@ export function BookingsPage() {
   const [status, setStatus] = useState("");
   const { data, isLoading, isError, error, refetch } = useBookings(museumId, status);
   const { t } = useI18n();
+  const { confirm, prompt } = useConfirm();
   const [selected, setSelected] = useState<Booking | null>(null);
   const [editing, setEditing] = useState<Booking | null>(null);
   const [editForm, setEditForm] = useState({
@@ -54,7 +56,15 @@ export function BookingsPage() {
   };
 
   const removeBooking = async (booking: Booking) => {
-    if (!window.confirm(`${t("Supprimer")} ${booking.reference} ?`)) return;
+    if (
+      !(await confirm({
+        message: t("Supprimer la réservation {{reference}} ?", { reference: booking.reference }),
+        destructive: true,
+        confirmLabel: t("Supprimer"),
+      }))
+    ) {
+      return;
+    }
     setBusy(true);
     setActionError(null);
     try {
@@ -90,7 +100,7 @@ export function BookingsPage() {
   if (isLoading) return <Spinner label={t("Chargement des réservations…")} />;
   if (isError) {
     return (
-      <Notice title="Réservations indisponibles">
+      <Notice title={t("Réservations indisponibles")}>
         {error instanceof Error ? error.message : "Impossible de charger les réservations."}
       </Notice>
     );
@@ -106,8 +116,8 @@ export function BookingsPage() {
         </p>
       </div>
 
-      {notice ? <Notice kind="success" title="Action effectuée">{notice}</Notice> : null}
-      {actionError ? <Notice title="Action impossible">{actionError}</Notice> : null}
+      {notice ? <Notice kind="success" title={t("Action effectuée")}>{notice}</Notice> : null}
+      {actionError ? <Notice title={t("Action impossible")}>{actionError}</Notice> : null}
 
       <div className="flex flex-wrap items-center gap-2">
         <select className="input h-10 w-56" value={status} onChange={(event) => setStatus(event.target.value)}>
@@ -222,8 +232,19 @@ export function BookingsPage() {
                 className="btn-secondary"
                 disabled={busy}
                 onClick={() => {
-                  const reason = window.prompt("Motif de l'annulation ?") ?? "";
-                  void run(() => api.booking.cancel(selected.id, reason), t("Réservation annulée."));
+                  void (async () => {
+                    const reason = await prompt({
+                      title: t("Annuler la réservation"),
+                      message: t("Indiquez le motif de l'annulation."),
+                      label: t("Motif"),
+                      multiline: true,
+                    });
+                    if (reason === null) return;
+                    void run(
+                      () => api.booking.cancel(selected.id, reason),
+                      t("Réservation annulée."),
+                    );
+                  })();
                 }}
               >
                 <XCircle className="h-4 w-4" />
@@ -260,16 +281,16 @@ export function BookingsPage() {
           }
         >
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Nom" required>
+            <Field label={t("Nom")} required>
               <input className="input" value={editForm.customer_name} onChange={(e) => setEditForm({ ...editForm, customer_name: e.target.value })} />
             </Field>
-            <Field label="Email" required>
+            <Field label={t("Email")} required>
               <input className="input" type="email" value={editForm.customer_email} onChange={(e) => setEditForm({ ...editForm, customer_email: e.target.value })} />
             </Field>
-            <Field label="Téléphone">
+            <Field label={t("Téléphone")}>
               <input className="input" value={editForm.customer_phone} onChange={(e) => setEditForm({ ...editForm, customer_phone: e.target.value })} />
             </Field>
-            <Field label="Langue">
+            <Field label={t("Langue")}>
               <select className="input" value={editForm.language} onChange={(e) => setEditForm({ ...editForm, language: e.target.value })}>
                 <option value="fr">{t("Français")}</option>
                 <option value="en">{t("Anglais")}</option>
@@ -277,7 +298,7 @@ export function BookingsPage() {
               </select>
             </Field>
           </div>
-          <Field label="Notes internes">
+          <Field label={t("Notes internes")}>
             <textarea className="input mt-3 min-h-24" value={editForm.notes} onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })} />
           </Field>
         </Modal>

@@ -17,11 +17,11 @@ export function DashboardPage() {
   const { data: metrics, isLoading: metricsLoading } = useBookingDashboard(museumId);
   const { t } = useI18n();
 
-  if (isLoading) return <Spinner label="Ouverture du tableau de bord…" />;
+  if (isLoading) return <Spinner label={t("Ouverture du tableau de bord…")} />;
   if (isError || !museum) {
     return (
-      <Notice title="Tableau de bord indisponible">
-        {error instanceof Error ? error.message : "Impossible de charger ce musée."}
+      <Notice title={t("Tableau de bord indisponible")}>
+        {error instanceof Error ? error.message : t("Impossible de charger ce musée.")}
       </Notice>
     );
   }
@@ -49,7 +49,7 @@ export function DashboardPage() {
       </header>
 
       {metricsLoading ? (
-        <Spinner label="Calcul des indicateurs…" />
+        <Spinner label={t("Calcul des indicateurs…")} />
       ) : metrics ? (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">

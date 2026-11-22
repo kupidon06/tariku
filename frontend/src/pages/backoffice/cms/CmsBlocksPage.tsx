@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { useCmsSiteForMuseum } from "@/lib/cms-hooks";
 import type { CMSBlock } from "@/lib/cms-types";
 import { useI18n } from "@/lib/i18n";
+import { useConfirm } from "@/components/ConfirmDialog";
 
 const EMPTY: {
   name: string;
@@ -18,6 +19,7 @@ const EMPTY: {
 
 export function CmsBlocksPage() {
   const { t } = useI18n();
+  const { confirm } = useConfirm();
   const { museumId = "" } = useParams();
   const { data: site, isLoading: siteLoading } = useCmsSiteForMuseum(museumId);
   const queryClient = useQueryClient();
@@ -73,7 +75,7 @@ export function CmsBlocksPage() {
   };
 
   const remove = async (block: CMSBlock) => {
-    if (!window.confirm(t("Supprimer le bloc « {{name}} » ?", { name: block.name }))) return;
+    if (!(await confirm({ message: t("Supprimer le bloc « {{name}} » ?", { name: block.name }), destructive: true, confirmLabel: t("Supprimer") }))) return;
     setError(null);
     try {
       await api.cms.deleteBlock(block.id);

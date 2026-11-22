@@ -78,6 +78,7 @@ def validate_artwork_suggestion(data: dict) -> dict:
         "historical_context": _text(data.get("historical_context"), 4000),
         "keywords": _string_list(data.get("keywords")),
         "missing_fields": _string_list(data.get("missing_fields")),
+        "warnings": _string_list(data.get("warnings")),
         "confidence": round(confidence, 2),
     }
 
@@ -95,7 +96,12 @@ def _valid_url(value: str) -> str:
     return ""
 
 
-def _section(raw: dict, allowed_artwork_ids: set[str]) -> dict | None:
+def _section(
+    raw: dict,
+    allowed_artwork_ids: set[str],
+    allowed_stats: set[str] | None = None,
+    allowed_image_urls: set[str] | None = None,
+) -> dict | None:
     if not isinstance(raw, dict):
         return None
     kind = _text(raw.get("type"), 24).lower()
@@ -149,32 +155,53 @@ def _section(raw: dict, allowed_artwork_ids: set[str]) -> dict | None:
         }
     if kind == "stats":
         items = raw.get("items") if isinstance(raw.get("items"), list) else []
-        return {
-            "type": "stats",
-            "items": [
-                {
-                    "value": _text(item.get("value"), 40),
-                    "label": _text(item.get("label"), 120),
-                }
-                for item in items[:6]
-                if isinstance(item, dict)
-            ],
-        }
+        cleaned = [
+            {
+                "value": _text(item.get("value"), 40),
+                "label": _text(item.get("label"), 120),
+            }
+            for item in items[:6]
+            if isinstance(item, dict)
+        ]
+        if allowed_stats is not None:
+            cleaned = [item for item in cleaned if item["value"] in allowed_stats]
+        if not cleaned:
+            return None
+        return {"type": "stats", "items": cleaned}
     if kind == "image":
+        url = _valid_url(raw.get("url"))
+        if not url or (
+            allowed_image_urls is not None and url not in allowed_image_urls
+        ):
+            return None
         return {
             "type": "image",
-            "url": _valid_url(raw.get("url")),
+            "url": url,
             "alt": _text(raw.get("alt"), 300),
             "caption": _text(raw.get("caption"), 300),
         }
     return {"type": "divider"}
 
 
-def validate_builder_page(data: dict, *, allowed_artwork_ids: set[str]) -> dict:
+def validate_builder_page(
+    data: dict,
+    *,
+    allowed_artwork_ids: set[str],
+    allowed_stats: set[str] | None = None,
+    allowed_image_urls: set[str] | None = None,
+) -> dict:
     sections_raw = data.get("sections") if isinstance(data.get("sections"), list) else []
     sections = [
         section
-        for section in (_section(item, allowed_artwork_ids) for item in sections_raw[:MAX_SECTIONS])
+        for section in (
+            _section(
+                item,
+                allowed_artwork_ids,
+                allowed_stats=allowed_stats,
+                allowed_image_urls=allowed_image_urls,
+            )
+            for item in sections_raw[:MAX_SECTIONS]
+        )
         if section
     ]
     if not sections:
@@ -227,14 +254,19 @@ def render_builder_html(data: dict, artworks: dict[str, object]) -> str:
                 artwork = artworks.get(artwork_id)
                 if not artwork:
                     continue
-                url = getattr(artwork, "cover_url", "") or ""
-                if not url:
-                    media = getattr(artwork, "_cover_media", None)
-                    url = media.file_url if media else ""
+                if isinstance(artwork, dict):
+                    url = artwork.get("cover_url") or ""
+                    title = artwork.get("title") or ""
+                else:
+                    url = getattr(artwork, "cover_url", "") or ""
+                    title = getattr(artwork, "title", "") or ""
+                    if not url:
+                        media = getattr(artwork, "_cover_media", None)
+                        url = media.file_url if media else ""
                 if not url:
                     continue
                 images.append(
-                    f'<img src="{escape(url, quote=True)}" alt="{escape(getattr(artwork, "title", ""), quote=True)}" style="width:100%;border-radius:12px;" />'
+                    f'<img src="{escape(url, quote=True)}" alt="{escape(title, quote=True)}" style="width:100%;border-radius:12px;" />'
                 )
             if images:
                 parts.append(
