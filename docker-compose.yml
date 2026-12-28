@@ -41,11 +41,9 @@ services:
       dockerfile: Dockerfile
     container_name: tariku-vision
     environment:
-      MODEL_PATH: /models/clip-vit-b32.onnx
+      MODEL_PATH: /app/models/clip-vit-b32.onnx
       MODEL_VERSION: ${TARIKU_VISION_MODEL_VERSION:-clip-vit-b32-v1}
       MAX_IMAGE_BYTES: ${TARIKU_VISUAL_MAX_BYTES:-20971520}
-    volumes:
-      - ./services/vision/models:/models:ro
     healthcheck:
       test:
         - CMD-SHELL

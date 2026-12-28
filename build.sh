@@ -64,7 +64,24 @@ else
   echo "central_nginx introuvable dans ../central_nginx : gateway non redémarré."
 fi
 
-echo "=== 6. Vérifications HTTP ==="
+echo "=== 6. Indexation visuelle ==="
+vision_ready=0
+for _ in $(seq 1 45); do
+  if docker exec tariku-vision python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/health').read()" >/dev/null 2>&1; then
+    vision_ready=1
+    break
+  fi
+  sleep 2
+done
+if [ "$vision_ready" = "1" ]; then
+  echo "Service vision prêt : indexation des médias manquants..."
+  docker compose "${COMPOSE_FILES[@]}" --env-file "$ENV_FILE" exec -T tariku-api \
+    python manage.py index_visual || true
+else
+  echo "ATTENTION : tariku-vision ne répond pas sur /health (voir : docker compose logs tariku-vision)." >&2
+fi
+
+echo "=== 7. Vérifications HTTP ==="
 docker compose "${COMPOSE_FILES[@]}" --env-file "$ENV_FILE" ps
 curl -sS -o /dev/null -w "tariku.djengoo.com : %{http_code}\n" https://tariku.djengoo.com/ || true
 curl -sS -o /dev/null -w "health : %{http_code}\n" https://tariku.djengoo.com/health || true

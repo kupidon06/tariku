@@ -70,18 +70,10 @@ tariku-web  (nginx : SPA + reverse proxy /api, /admin, /media, /static)
 ### Prérequis
 
 1. Docker et Docker Compose.
-2. Le modèle ONNX local :
-
-```bash
-ls -lh services/vision/models/clip-vit-b32.onnx
-```
-
-S’il est absent, récupérez le même modèle que Djengoo Market :
-
-```bash
-cd services/vision
-python3 download_model.py
-```
+2. Le modèle ONNX CLIP est téléchargé automatiquement dans l’image
+   `tariku-vision` lors du `docker compose build` (aucun fichier modèle requis
+   sur l’hôte). Pour un lancement hors Docker, récupérez-le avec
+   `cd services/vision && python3 download_model.py`.
 
 ### Lancement
 
@@ -304,7 +296,9 @@ cp .env.prod.example .env.prod
 `build.sh` synchronise `origin/main`, construit la stack avec
 `docker-compose.prod.yml`, vérifie que `tariku-web` est bien attaché au réseau
 `djengoo-network`, redémarre le gateway central s'il est présent dans
-`../central_nginx`, puis teste `https://tariku.djengoo.com`. Équivalent manuel :
+`../central_nginx`, attend que `tariku-vision` soit prêt, indexe les médias
+manquants pour la recherche visuelle, puis teste `https://tariku.djengoo.com`.
+Équivalent manuel :
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.prod.yml \

@@ -10,11 +10,19 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-Le modèle doit être présent dans `services/vision/models/clip-vit-b32.onnx`.
-Le script `download_model.py` peut servir uniquement à récupérer le même modèle
-ONNX que Djengoo Market lors d'une installation neuve. Aucune connexion à
-Hugging Face n'est faite à l'exécution : le service charge uniquement le fichier
-local.
+En Docker, le modèle est téléchargé pendant la construction de l'image
+(`docker compose build tariku-vision`) vers `/app/models/clip-vit-b32.onnx` :
+l'image est autonome et ne dépend pas d'un fichier présent sur l'hôte.
+
+En lancement direct (hors Docker), récupérez le modèle dans
+`services/vision/models/clip-vit-b32.onnx` avec :
+
+```bash
+python3 download_model.py
+```
+
+Aucune connexion à Hugging Face n'est faite à l'exécution : le service charge
+uniquement le fichier local.
 
 ## Lancement
 
