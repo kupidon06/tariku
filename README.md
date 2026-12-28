@@ -274,15 +274,51 @@ Le domaine racine est configuré par `TARIKU_PUBLIC_BASE_DOMAIN` (défaut :
 `localhost`). En production :
 
 ```dotenv
-TARIKU_PUBLIC_BASE_DOMAIN=tariku.com
+TARIKU_PUBLIC_BASE_DOMAIN=tariku.djengoo.com
 TARIKU_PUBLIC_SCHEME=https
-TARIKU_PUBLIC_URL=https://tariku.com
+TARIKU_PUBLIC_URL=https://tariku.djengoo.com
 ```
 
-Créez un enregistrement DNS wildcard `*.tariku.com` vers le reverse proxy et
-un certificat TLS wildcard. Nginx route alors `miit.tariku.com` vers Django
-tandis que `tariku.com` continue de servir le backoffice. Les anciennes URL
+Créez les enregistrements DNS `tariku.djengoo.com`, `www.tariku.djengoo.com`
+et wildcard `*.tariku.djengoo.com` vers le gateway central, ainsi qu'un
+certificat TLS couvrant `*.tariku.djengoo.com` pour les sous-domaines de
+musées. Le gateway central (`central_nginx`, `conf.d/prod/tariku.conf`) route
+`tariku.djengoo.com` et `*.tariku.djengoo.com` vers `tariku-web`. Nginx route
+alors `miit.tariku.djengoo.com` vers Django tandis que `tariku.djengoo.com`
+continue de servir le backoffice. Les anciennes URL
 `/site/<site_slug>/...` sont redirigées en 301 vers le sous-domaine.
+
+### Production sur le serveur (`tariku.djengoo.com`)
+
+Le déploiement serveur utilise l'override `docker-compose.prod.yml`, qui
+attache `tariku-web` au réseau externe `djengoo-network` (pour que le gateway
+central le joigne via `http://tariku-web:80`) et fixe les URL publiques ainsi
+que les origines de confiance sur `tariku.djengoo.com` :
+
+```bash
+cp .env.prod.example .env.prod
+# Renseigner au minimum DJANGO_SECRET_KEY, POSTGRES_PASSWORD et les clés API.
+docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+  --env-file .env.prod up -d --build
+```
+
+Variables publiques appliquées en production :
+
+```dotenv
+TARIKU_PUBLIC_URL=https://tariku.djengoo.com
+TARIKU_PUBLIC_BASE_DOMAIN=tariku.djengoo.com
+TARIKU_PUBLIC_SCHEME=https
+TARIKU_PUBLIC_PORT=
+DJANGO_ALLOWED_HOSTS=.tariku.djengoo.com,localhost,127.0.0.1
+CSRF_TRUSTED_ORIGINS=https://tariku.djengoo.com,https://*.tariku.djengoo.com
+```
+
+Vérification :
+
+```bash
+curl -sS -o /dev/null -w '%{http_code}\n' https://tariku.djengoo.com/
+curl -sS https://tariku.djengoo.com/health
+```
 
 Les pages en brouillon renvoient 404 ; une prévisualisation signée est
 disponible via l’action API :

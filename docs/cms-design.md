@@ -221,8 +221,8 @@ http://miit.localhost:5173/about
 http://miit.localhost:5173/collections/ancient-art
 ```
 
-En production, `TARIKU_PUBLIC_BASE_DOMAIN=tariku.com` donne
-`https://miit.tariku.com/`. Le middleware `CMSSubdomainMiddleware` résout le
+En production, `TARIKU_PUBLIC_BASE_DOMAIN=tariku.djengoo.com` donne
+`https://miit.tariku.djengoo.com/`. Le middleware `CMSSubdomainMiddleware` résout le
 site depuis le `Host`. Les domaines personnalisés restent supportés via
 `CMSSite.domain`; les anciennes URL `/site/<site_slug>/...` sont redirigées en
 301. Comme le domaine principal sert le backoffice, le CMS ne peut pas écraser

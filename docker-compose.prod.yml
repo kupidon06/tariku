@@ -1,0 +1,35 @@
+# ============================================================
+# TARIKU — override PRODUCTION (tariku.djengoo.com)
+#
+# Utilisation sur le serveur :
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+#     --env-file .env.prod up -d --build
+#
+# - attache tariku-web au réseau externe djengoo-network pour que le gateway
+#   central (conteneur djengoo-gateway) le joigne via http://tariku-web:80 ;
+# - fixe les URL publiques et les origines de confiance sur
+#   tariku.djengoo.com (les sites musées sont sur <slug>.tariku.djengoo.com).
+# ============================================================
+
+services:
+
+  tariku-api:
+    environment:
+      DJANGO_ALLOWED_HOSTS: ".tariku.djengoo.com,localhost,127.0.0.1"
+      TARIKU_PUBLIC_URL: "https://tariku.djengoo.com"
+      TARIKU_PUBLIC_BASE_DOMAIN: "tariku.djengoo.com"
+      TARIKU_PUBLIC_SCHEME: "https"
+      TARIKU_PUBLIC_PORT: ""
+      CORS_ALLOWED_ORIGINS: "https://tariku.djengoo.com"
+      CSRF_TRUSTED_ORIGINS: "https://tariku.djengoo.com,https://*.tariku.djengoo.com"
+
+  tariku-web:
+    environment:
+      TARIKU_PUBLIC_BASE_DOMAIN: "tariku.djengoo.com"
+    networks:
+      - tariku-network
+      - djengoo-network
+
+networks:
+  djengoo-network:
+    external: true

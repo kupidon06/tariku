@@ -183,7 +183,7 @@ TARIKU_PUBLIC_URL = os.environ.get(
     "TARIKU_PUBLIC_URL", "http://127.0.0.1:5173"
 )
 # Chaque musée est servi sur <slug>.<base>. En local : miit.localhost:8000.
-# En production, définir par exemple TARIKU_PUBLIC_BASE_DOMAIN=tariku.com.
+# En production, définir par exemple TARIKU_PUBLIC_BASE_DOMAIN=tariku.djengoo.com.
 TARIKU_PUBLIC_BASE_DOMAIN = (
     os.environ.get("TARIKU_PUBLIC_BASE_DOMAIN", "localhost").strip().strip(".").lower()
 )
