@@ -298,6 +298,15 @@ que les origines de confiance sur `tariku.djengoo.com` :
 ```bash
 cp .env.prod.example .env.prod
 # Renseigner au minimum DJANGO_SECRET_KEY, POSTGRES_PASSWORD et les clés API.
+./build.sh
+```
+
+`build.sh` synchronise `origin/main`, construit la stack avec
+`docker-compose.prod.yml`, vérifie que `tariku-web` est bien attaché au réseau
+`djengoo-network`, redémarre le gateway central s'il est présent dans
+`../central_nginx`, puis teste `https://tariku.djengoo.com`. Équivalent manuel :
+
+```bash
 docker compose -f docker-compose.yml -f docker-compose.prod.yml \
   --env-file .env.prod up -d --build
 ```
