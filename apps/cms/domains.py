@@ -74,10 +74,11 @@ def site_for_host(host: str) -> CMSSite | None:
         return None
 
     base = _base_domain()
-    if name == base or name in RESERVED_SUBDOMAINS:
-        return None
 
-    # Domaine personnalisé exact (ex. miit.mon-musee.fr).
+    # Domaine personnalisé exact (ex. tariku.djengoo.com, miit.mon-musee.fr).
+    # On le résout avant le contrôle du domaine racine : le domaine principal
+    # peut ainsi servir la landing page CMS du musée tout en gardant le
+    # backoffice React sur ses routes dédiées (/backoffice, /login…).
     custom = (
         CMSSite.objects.select_related("museum", "logo_asset", "favicon_asset")
         .filter(
@@ -89,6 +90,9 @@ def site_for_host(host: str) -> CMSSite | None:
     )
     if custom is not None:
         return custom
+
+    if name == base or name in RESERVED_SUBDOMAINS:
+        return None
 
     suffix = f".{base}"
     if not name.endswith(suffix):
