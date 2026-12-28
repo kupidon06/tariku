@@ -11,6 +11,8 @@ RUN npm run build
 FROM nginx:1.27-alpine
 
 COPY --from=builder /app/dist /usr/share/nginx/html
+# Landing page narrative autonome servie sur https://tariku.djengoo.com/.
+COPY landing.html /usr/share/nginx/html/landing.html
 # Le domaine racine des sous-domaines est injecté par envsubst au démarrage.
 COPY nginx.prod.conf /etc/nginx/templates/default.conf.template
 
