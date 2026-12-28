@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useI18n } from "@/lib/i18n";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { Link } from "react-router-dom";
-import { usePublicMuseumPaths, usePublicMuseumSlug } from "./PublicMuseumContext";
+import { PublicHomeLink, usePublicMuseumPaths, usePublicMuseumSlug } from "./PublicMuseumContext";
 import DOMPurify from "dompurify";
 import {
   ArrowRight,
@@ -71,9 +71,9 @@ export function PublicMuseumPage() {
     <div className="min-h-[100dvh] bg-surface-soft text-ink">
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
-          <Link to={paths.home} className="text-sm font-semibold tracking-tight">
+          <PublicHomeLink className="text-sm font-semibold tracking-tight">
             TARIKU
-          </Link>
+          </PublicHomeLink>
           <div className="flex items-center gap-2">
             <LanguageToggle />
             <Link to={paths.ar} className="btn-secondary">

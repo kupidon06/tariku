@@ -8,7 +8,6 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { Link } from "react-router-dom";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   Float,
@@ -910,12 +909,12 @@ export function RecognizedArtworkHUD({
               <RefreshCw className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">{t("Scanner une autre œuvre")}</span>
             </button>
-            <Link
-              to={homePath}
+            <a
+              href={homePath}
               className="hidden rounded-2xl px-3 py-2 text-[11px] font-medium text-ink-muted transition hover:bg-white/45 hover:text-ink dark:text-white/55 dark:hover:bg-white/10 dark:hover:text-white sm:inline-flex"
             >
               {t("Retour au musée")}
-            </Link>
+            </a>
           </div>
           <div className="flex items-center gap-1">
             <ThemeToggle className="bg-white/20 hover:bg-white/35 dark:bg-white/5 dark:hover:bg-white/10" />

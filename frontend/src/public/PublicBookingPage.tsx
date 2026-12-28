@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
-import { usePublicMuseumPaths, usePublicMuseumSlug } from "./PublicMuseumContext";
+import { useParams, useSearchParams } from "react-router-dom";
+import { PublicHomeLink, usePublicMuseumPaths, usePublicMuseumSlug } from "./PublicMuseumContext";
 import { ArrowLeft, CheckCircle2, Clock, CreditCard, XCircle } from "lucide-react";
 import { Notice, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -46,9 +46,9 @@ export function PublicBookingPage() {
           <Notice title={t("Réservation indisponible")}>
             {error instanceof Error ? error.message : t("Lien invalide ou expiré.")}
           </Notice>
-          <Link to={paths.home} className="btn-secondary mt-4">
+          <PublicHomeLink className="btn-secondary mt-4">
             {t("Retour au musée")}
-          </Link>
+          </PublicHomeLink>
         </div>
       </div>
     );
@@ -61,13 +61,10 @@ export function PublicBookingPage() {
     <div className="min-h-[100dvh] bg-surface-soft text-ink">
       <div className="mx-auto max-w-3xl px-5 py-8">
         <div className="flex items-center justify-between gap-3">
-          <Link
-            to={paths.home}
-            className="inline-flex items-center gap-2 text-[11px] font-semibold text-ink-muted hover:text-ink"
-          >
+          <PublicHomeLink className="inline-flex items-center gap-2 text-[11px] font-semibold text-ink-muted hover:text-ink">
             <ArrowLeft className="h-3.5 w-3.5" />
             {t("Retour au musée")}
-          </Link>
+          </PublicHomeLink>
           <LanguageToggle />
         </div>
 

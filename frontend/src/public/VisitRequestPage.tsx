@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { usePublicMuseumPaths, usePublicMuseumSlug } from "./PublicMuseumContext";
+import { useSearchParams } from "react-router-dom";
+import { PublicHomeLink, usePublicMuseumPaths, usePublicMuseumSlug } from "./PublicMuseumContext";
 import { ArrowLeft, CalendarDays, Send, Users } from "lucide-react";
 import { Field, Notice, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -117,9 +117,9 @@ export function VisitRequestPage() {
           <Notice title={t("Demande indisponible")}>
             {t("Ce musée ne reçoit pas de demandes de visite pour le moment.")}
           </Notice>
-          <Link to={paths.home} className="btn-secondary mt-4">
+          <PublicHomeLink className="btn-secondary mt-4">
             {t("Retour à la fiche du musée")}
-          </Link>
+          </PublicHomeLink>
         </div>
       </div>
     );
@@ -134,9 +134,9 @@ export function VisitRequestPage() {
             {t("a bien été enregistrée. Elle n'est pas encore une réservation confirmée : le musée doit la traiter.")}
           </Notice>
           <p className="mt-3 text-xs leading-relaxed text-ink-muted">{success.message}</p>
-          <Link to={paths.home} className="btn-primary mt-5">
+          <PublicHomeLink className="btn-primary mt-5">
             {t("Retour à la fiche du musée")}
-          </Link>
+          </PublicHomeLink>
         </div>
       </div>
     );
@@ -146,13 +146,10 @@ export function VisitRequestPage() {
     <div className="min-h-[100dvh] bg-surface-soft text-ink">
       <div className="mx-auto max-w-3xl px-5 py-8">
         <div className="flex items-center justify-between gap-3">
-          <Link
-            to={paths.home}
-            className="inline-flex items-center gap-2 text-[11px] font-semibold text-ink-muted hover:text-ink"
-          >
+          <PublicHomeLink className="inline-flex items-center gap-2 text-[11px] font-semibold text-ink-muted hover:text-ink">
             <ArrowLeft className="h-3.5 w-3.5" />
             {t("Retour au musée")}
-          </Link>
+          </PublicHomeLink>
           <LanguageToggle />
         </div>
         <div className="mt-5">

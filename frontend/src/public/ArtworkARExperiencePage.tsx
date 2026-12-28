@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { Camera, Loader2, ScanLine, SwitchCamera } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import type { ArtworkVisualSearchResult, PublicMuseum } from "@/lib/types";
@@ -7,6 +6,7 @@ import { getVisitorKey } from "@/lib/visitor";
 import { useI18n } from "@/lib/i18n";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import {
+  PublicHomeLink,
   usePublicMuseumPaths,
   usePublicMuseumSlug,
 } from "./PublicMuseumContext";
@@ -245,9 +245,9 @@ export function ArtworkARExperiencePage() {
 
       <header className="absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 p-4 pt-[calc(env(safe-area-inset-top)+1rem)] md:p-6">
         <div className="min-w-0">
-          <Link to={paths.home} className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/55">
+          <PublicHomeLink className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/55">
             TARIKU
-          </Link>
+          </PublicHomeLink>
           <p className="mt-1 truncate text-sm font-semibold text-white">
             {museum?.name || t("Reconnaissance AR")}
           </p>

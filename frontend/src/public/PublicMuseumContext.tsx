@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo } from "react";
 import type { ReactNode } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Notice, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -97,5 +97,33 @@ export function usePublicMuseumPaths() {
         `${basePath}/bookings/${reference}`,
     }),
     [basePath],
+  );
+}
+
+/**
+ * Lien « Retour au musée » : sur le domaine principal, revient à la landing
+ * page narrative (rechargement complet de `/`) au lieu de tomber dans le
+ * routeur React qui redirigerait vers le backoffice. En mode legacy
+ * `/m/<slug>`, reste une navigation interne React.
+ */
+export function PublicHomeLink({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  const { home } = usePublicMuseumPaths();
+  if (home === "/") {
+    return (
+      <a href="/" className={className}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link to={home} className={className}>
+      {children}
+    </Link>
   );
 }
